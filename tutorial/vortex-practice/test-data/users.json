@@ -1,0 +1,9 @@
+{
+  "standard": { "username": "standard_user", "role": "customer", "note": "Happy path" },
+  "locked": { "username": "locked_user", "role": "customer", "note": "Login returns HTTP 423" },
+  "slow": { "username": "slow_user", "role": "customer", "note": "Login is delayed" },
+  "admin": { "username": "admin_user", "role": "admin", "note": "Admin console" },
+  "seller": { "username": "seller_user", "role": "seller", "note": "Keyhaus Store, owns Electronics" },
+  "sellerTwo": { "username": "seller_two", "role": "seller", "note": "Trailhead Sports, owns Sports" },
+  "support": { "username": "support_user", "role": "support", "note": "Answers support conversations" }
+}

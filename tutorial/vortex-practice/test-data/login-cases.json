@@ -1,0 +1,5 @@
+[
+  { "title": "wrong password", "username": "standard_user", "password": "nope", "error": "Invalid username or password" },
+  { "title": "unknown user", "username": "nobody_here", "password": "secret123", "error": "Invalid username or password" },
+  { "title": "locked account", "username": "locked_user", "password": "secret123", "error": "locked" }
+]

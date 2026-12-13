@@ -1,0 +1,51 @@
+# Part 10: GitHub Actions sample. To use it, copy this file to .github/workflows/playwright.yml
+# at the root of your repository and change working-directory if the project lives elsewhere.
+name: Vortex practice tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 2 * * *'        # nightly run against the live site
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Only run tests whose title matches (e.g. @smoke)'
+        required: false
+
+defaults:
+  run:
+    working-directory: tutorial/vortex-practice
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]       # split the suite over two machines
+    env:
+      TEST_ENV: live            # the public site; local needs the site server started first
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tutorial/vortex-practice/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run Playwright
+        run: npx playwright test --project=chromium --project=api --shard=${{ matrix.shard }} ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }}
+      - name: Upload report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ strategy.job-index }}
+          path: |
+            tutorial/vortex-practice/playwright-report/
+            tutorial/vortex-practice/test-results/
+          retention-days: 14

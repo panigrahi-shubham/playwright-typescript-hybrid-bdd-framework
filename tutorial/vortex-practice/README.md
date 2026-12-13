@@ -1,0 +1,15 @@
+# vortex-practice
+
+The runnable code for the tutorial in `../book/`. See `../book/00-start-here.md` for setup.
+
+```bash
+npm ci
+npx playwright install chromium
+npx playwright test                 # local site at http://localhost:3000 (start it first)
+TEST_ENV=live npx playwright test   # the public site
+npm run basics                      # Part 1 exercises
+npm run test:db                     # Part 8, needs DATABASE_URL
+npm run mcp:try                     # Part 12, the MCP server
+npm run agent -- --fake             # Part 14, the agent with a scripted model
+npm run book                        # rebuild the book from ../src
+```

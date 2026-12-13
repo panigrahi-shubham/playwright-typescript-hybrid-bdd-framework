@@ -1,0 +1,195 @@
+# Part 6 — Framework design
+
+A test suite of 20 tests can live in a few files. A suite of 500 needs structure, or every UI change breaks fifty tests and nobody knows which data each test uses. This part turns the practice project into a framework.
+
+## 6.1 The folder structure
+
+```text
+vortex-practice/
+├── tests/          only tests: what is checked, in business language
+├── pages/          page objects: how to find and use things on each page
+├── fixtures/       how tests get what they need (pages, signed-in users, API clients) and clean up
+├── utils/          API client, test data builders, logger, schemas
+├── test-data/      static data (users, login cases) as JSON
+├── config/         environments and settings
+└── playwright.config.ts
+```
+
+The rule behind it: **a test says what, a page object says how, a fixture says with what.** If a test contains a CSS selector, a URL other than a deep link, or a `new LoginPage(page)`, something belongs one level down.
+
+## 6.2 Page Object Model (POM)
+
+**Concept.** A page object is a class that represents one page (or one component, such as the header). It holds the page's locators and offers methods for what a user does there (`login`, `searchFor`, `increase`). Tests call methods instead of repeating locators.
+
+**Good page objects**
+
+- Expose **locators and actions**, not assertions about business rules. A small "expect" helper that waits for the page's own state (`expectSignedInAs`) is fine; what the test checks stays in the test.
+- Return useful things: `open()` returns `this` so you can chain; a method that navigates can return the next page object.
+- Share common parts through a **base class** or **component objects** (header, cart badge, toasts).
+- Never hide waits that the test needs to know about, and never swallow errors.
+
+@@include(pages/BasePage.ts)
+
+**Line by line.**
+
+- `export abstract class BasePage`: every page has a header with the cart badge and the user menu, so those live here once.
+- `protected abstract readonly path: string`: each subclass must say which URL it opens; `open()` is then written once.
+- `constructor(protected readonly page: Page)`: the page is available to subclasses, but tests do not reach through the page object to the raw page.
+- `async open(query = ''): Promise<this>`: `this` as a return type means `homePage.open()` returns a `HomePage`, not a `BasePage`.
+- `logout()`: opens the menu **only if** the logout button is not already visible. The first version clicked the menu every time and failed when a previous step had left the menu open; clicking it closed the menu again. Page-object methods should work from any reasonable starting state.
+
+`LoginPage`, `HomePage` and `CartPage` are shown in Part 3; `ProductPage` and `SellerPage` are in `pages/` and follow the same pattern.
+
+## 6.3 Fixtures
+
+**Concept.** A fixture is something a test needs, set up before the test and torn down after it. `page`, `context`, `browser`, `request` and `baseURL` are built-in fixtures. You add your own with `test.extend`. Fixtures are:
+
+- **On demand**: only created if a test asks for them by name.
+- **Composable**: a fixture can use other fixtures (`shopperPage` uses `shopperApi`).
+- **Guaranteed teardown**: the code after `await use(value)` runs even if the test fails.
+- **Scoped**: `test` scope (default, new for every test) or `worker` scope (shared by all tests in one worker process: `[async ({}, use) => {...}, { scope: 'worker' }]`).
+- **Automatic** if you want: `{ auto: true }` runs for every test, e.g. to collect console errors.
+
+@@include(fixtures/testFixtures.ts)
+
+**Line by line.**
+
+- `base.extend<Fixtures>({...})`: a new `test` function that knows our fixtures. Tests import `test` and `expect` from this file instead of `@playwright/test`.
+- `page: async ({ page }, use) => {...}`: **overrides** the built-in `page` to add the cookie init script, so no test has to remember it.
+- `loginPage: async ({ page }, use) => { await use(new LoginPage(page)); }`: tests just write `async ({ loginPage }) =>`.
+- `shopperApi`: registers a **brand-new user for this test only** (unique name from `TestData.uniqueUsername()`), signs in, hands the client to the test, and disposes of the request context afterwards. Fresh data per test is what makes parallel runs safe.
+- `testInfo.annotations.push(...)`: the generated username appears in the HTML report, so you can find the user when you investigate a failure.
+- `shopperPage`: depends on `shopperApi`, reads `/me`, creates a separate browser context and injects the token with `addInitScript`. The test gets a page that is already signed in as the same user its API client uses.
+- `sellerApi`: a seeded seller, for seller-side setup.
+
+## 6.4 Global setup: sign in once
+
+@@include(fixtures/global-setup.ts)
+
+It signs in through the API and writes a storage-state file in Playwright's format: an `origins` list, each with `localStorage` entries. Tests that need `standard_user` signed in say `test.use({ storageState: '.auth/standard-user.json' })`. `.auth/` is in `.gitignore`: tokens never go into Git.
+
+The newer alternative is a **setup project**: a normal test file (`auth.setup.ts`) that signs in and saves state, plus `dependencies: ['setup']` on the other projects. Its advantage is that it appears in the report and the trace viewer like any test.
+
+## 6.5 Configuration and environments
+
+@@include(config/environment.ts)
+
+- One place decides the target: `TEST_ENV=local` (default) or `TEST_ENV=live`; `BASE_URL` overrides both.
+- `testControls` says whether the reset and chaos endpoints exist, so tests that need them can `test.skip(!env.testControls, 'needs the local site')`.
+- `import 'dotenv/config'` reads a `.env` file. **Secrets go in `.env` (ignored by Git) or CI secrets, never in code.** `.env.example` documents which variables exist.
+
+## 6.6 Test data
+
+@@include(utils/TestData.ts)
+
+Three kinds of test data, and where each belongs:
+
+| Kind | Example | Where |
+|---|---|---|
+| Static reference data | seeded users, login error cases | `test-data/*.json` |
+| Generated unique data | new usernames, SKUs | builders in `utils/TestData.ts` (UUID-based, so parallel tests never collide) |
+| Data created through the API | a cart with 3 lamps, a seller product | fixtures or `beforeEach`, deleted afterwards |
+
+Avoid `Math.random()` for unique values (collisions) and `Date.now()` alone (two workers in the same millisecond). Avoid relying on data that someone else may change, such as "the 3rd product in the list".
+
+## 6.7 Logging and reporting
+
+@@include(utils/Logger.ts)
+
+`log` is a fixture, so each test gets a logger tagged with its title. `LOG_LEVEL=debug npx playwright test` shows more. For anything you want **in the report**, prefer `test.step('Add the lamp to the cart', async () => {...})` (steps appear in the HTML report and the trace) and `testInfo.attach('name', { body, contentType })` (files and text attached to the test).
+
+## 6.8 Real QA example: the reviewable test
+
+Compare the same check written two ways.
+
+```ts
+// Without a framework
+await page.goto('http://localhost:3000/login');
+await page.locator('#username').fill('standard_user');
+await page.locator('#password').fill('secret123');
+await page.locator('button.btn-primary').click();
+await page.waitForTimeout(2000);
+expect(await page.locator('.user-name').innerText()).toBe('standard_user');
+```
+
+```ts
+// With the framework
+test('standard user signs in', async ({ loginPage }) => {
+  const user = TestData.user('standard');
+  await loginPage.open();
+  await loginPage.login(user.username, user.password);
+  await loginPage.expectSignedInAs(user.username);
+});
+```
+
+The second one has no URL host, no password in the test, no selectors, no sleep, and reads like the test case in the test-management tool. When the login form changes, you fix `LoginPage` once.
+
+## 6.9 Practical task
+
+1. Add a `CheckoutPage` page object with `fillAddress(address)`, `continueToPayment()`, `pay(card)` and `placeOrder()`, and rewrite `tests/ui/checkout.spec.ts` to use it. Both tests should get much shorter.
+2. Create a `Header` component class (search box, cart badge, user menu) and use it from `BasePage` instead of the three locators.
+3. Add a worker-scoped fixture `catalog` that loads `/api/products?limit=100` once per worker and gives tests a lookup by name.
+4. Add an automatic fixture that fails any UI test that logs a console error (move the logic from `browser.spec.ts`).
+5. Add a `setup` project that signs in through the UI and saves storage state, and make `chromium` depend on it. Compare with the global-setup approach.
+6. Wrap the steps of the cart test in `test.step(...)` and look at the HTML report.
+
+## Interview questions
+
+<details><summary>What is the Page Object Model and what problem does it solve?</summary>
+
+A design pattern where each page or component is a class that holds its locators and user actions. Tests call those methods. It removes duplication, so a UI change is fixed in one place, and it makes tests read as user behaviour. It also separates what is tested from how the page is driven.
+</details>
+
+<details><summary>Should page objects contain assertions?</summary>
+
+Mostly no. Business checks belong in the test, so the reader sees what is verified. Small helpers that wait for the page's own state, or express a reusable check such as `expectCartCount(n)`, are acceptable and common. Avoid page objects that hide many checks, so a failure points to a method name rather than a requirement.
+</details>
+
+<details><summary>What is a Playwright fixture and how is it different from <code>beforeEach</code>?</summary>
+
+A fixture is a named dependency with setup and teardown in one function, created only for tests that ask for it, composable with other fixtures, and torn down reliably even on failure. `beforeEach` runs for every test in its scope whether needed or not and shares state through outer variables. Fixtures scale better and keep tests independent.
+</details>
+
+<details><summary>What is the difference between test-scoped and worker-scoped fixtures?</summary>
+
+Test-scoped (default) fixtures are created for each test and torn down after it. Worker-scoped fixtures are created once per worker process and shared by all tests that worker runs, which suits expensive, read-only things (a database connection, a seeded catalogue, a signed-in API client for read-only calls). Do not share mutable state through worker fixtures.
+</details>
+
+<details><summary>How do you manage different environments?</summary>
+
+One config module reads an environment variable (`TEST_ENV`) and returns the base URL and environment-specific settings. Secrets come from `.env` locally and CI secrets in pipelines, never from code. Tests use relative URLs, and tests that need environment-only features skip themselves with a clear reason.
+</details>
+
+<details><summary>How do you make tests independent so they can run in parallel?</summary>
+
+Each test creates its own data (a unique user, its own cart, its own product) through fixtures or the API, never relies on another test's results or on execution order, and cleans up after itself. Shared accounts are used only for read-only checks. Unique values come from UUIDs, not timestamps.
+</details>
+
+<details><summary>Where do you keep test data, and how do you avoid hard-coding it?</summary>
+
+Static reference data in JSON or TypeScript files (users, error messages, data-driven cases), generated unique data in builder functions, and per-test data created through the API in fixtures. Credentials come from environment variables. Tests read data through typed helpers like `TestData.user('standard')`.
+</details>
+
+<details><summary>What design principles apply to a test framework?</summary>
+
+DRY (one place per locator and flow), single responsibility (tests check, pages drive, fixtures provide), KISS (no clever abstractions nobody else can follow), readable test names in business language, fast feedback (API setup over UI setup), and deterministic data. Also: the framework itself needs code review and occasional refactoring, like product code.
+</details>
+
+<details><summary>What is the difference between global setup and a setup project?</summary>
+
+Global setup is a function referenced in the config that runs once before all projects; it is outside the test runner, so it gets no trace, report entry or fixtures. A setup project is a normal test file in its own project that other projects list in `dependencies`; it uses fixtures, appears in reports and traces, and can be retried. Playwright now recommends setup projects.
+</details>
+
+<details><summary>How would you design a framework for a team of ten testers?</summary>
+
+A clear folder structure and naming conventions; page objects and fixtures as the only way into pages and data; typed API helpers for setup; environment config through variables; lint rules (no floating promises, no `waitForTimeout`, no `test.only`); tags for suites (smoke, regression); CI that runs on every pull request with traces on failure; a short contributing guide; and code review for tests. Optionally a BDD layer (Gherkin) if business people write or read scenarios.
+</details>
+
+## Assessment
+
+- [ ] I can explain why tests contain no selectors in a POM framework.
+- [ ] I wrote `CheckoutPage` and a `Header` component.
+- [ ] I wrote a fixture with setup and teardown, and one with worker scope.
+- [ ] I understand how `shopperPage` gets a signed-in browser without the UI.
+- [ ] I can switch the whole suite between local and live with one variable.
+- [ ] I can describe our framework in an interview in three minutes.
