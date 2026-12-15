@@ -17,7 +17,8 @@
     "agent": "tsx agent/agent.ts",
     "test:db": "playwright test --project=db",
     "db:sync": "tsx db/sync-catalog.ts",
-    "book": "tsx scripts/build-book.ts"
+    "book": "tsx scripts/build-book.ts",
+    "qa:pipeline": "tsx orchestrator/pipeline.ts"
   },
   "engines": {
     "node": ">=20"

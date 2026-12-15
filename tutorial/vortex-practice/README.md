@@ -11,5 +11,6 @@ npm run basics                      # Part 1 exercises
 npm run test:db                     # Part 8, needs DATABASE_URL
 npm run mcp:try                     # Part 12, the MCP server
 npm run agent -- --fake             # Part 14, the agent with a scripted model
+npm run qa:pipeline -- VQA-101 --replay   # final part: the orchestrated QA pipeline, offline
 npm run book                        # rebuild the book from ../src
 ```

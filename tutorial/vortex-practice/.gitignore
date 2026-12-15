@@ -6,3 +6,5 @@ playwright-report/
 agent-runs/
 playwright.local.config.ts
 .playwright-mcp/
+qa-runs/
+tests/generated/

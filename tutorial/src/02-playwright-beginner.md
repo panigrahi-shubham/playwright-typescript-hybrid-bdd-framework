@@ -126,6 +126,47 @@ On a real project, the first week of automation is usually a **smoke suite**: 5�
 4. Run the file with `--headed`, then with `--ui`, and step through one test in time-travel.
 5. Use codegen on `/login` to find the locators for the username and password fields, and compare them with `pages/LoginPage.ts`.
 
+## 2.8 More explanation: what happens when you run `npx playwright test`
+
+Knowing the steps helps you understand every error message you will see later.
+
+1. **Load the config.** `playwright.config.ts` is read; `projects`, `testDir`, `testMatch`, `grep` and command-line filters decide which tests exist for this run.
+2. **Global setup** runs once (ours signs in `standard_user` and writes `.auth/standard-user.json`).
+3. **Start workers.** Each worker is a separate Node.js process with its own browser. Test files are handed out to workers.
+4. **For each test**, in its worker:
+   - worker-scoped fixtures are created once per worker (for example `browser`);
+   - `beforeAll` hooks of the file run (once per worker);
+   - test-scoped fixtures are created in dependency order (`context` → `page` → `loginPage` …);
+   - `beforeEach` hooks run, then the test body, then `afterEach` hooks;
+   - fixtures are torn down in reverse order (the code after `await use()` runs), even if the test failed;
+   - screenshot, video and trace are kept or deleted according to the `use` settings.
+5. If a test fails and `retries` allows, the test runs again **in a fresh worker**.
+6. `afterAll` hooks, worker fixture teardown, then global teardown.
+7. **Reporters** receive events throughout and write their output (`list` in the terminal, `html` in `playwright-report/`).
+
+**What happens inside one `await locator.click()`**
+
+1. Find the element(s) matching the locator. More than one → strict-mode error. None → keep retrying.
+2. Wait until it is **visible**, **stable** (not moving), **enabled** and **receives events** (not covered).
+3. Scroll it into view.
+4. Move the mouse to its centre and click (mouse down, mouse up).
+5. Return. The click does **not** wait for whatever the click triggers (a navigation, an API call). The next web-first assertion does that.
+
+If step 1 or 2 does not succeed before the timeout, the error shows the locator, what was found, and the log of each attempt ("waiting for element to be visible, enabled and stable… element is covered by `<div class="cookie-banner">`").
+
+**Headless and headed.** By default browsers run **headless**, with no window, which is faster and works on CI servers. `--headed` shows the window. Behaviour is the same; for real browser rendering in headless mode, Chromium uses its new headless mode.
+
+**Files Playwright creates**
+
+| Folder | Content | Commit to Git? |
+|---|---|---|
+| `test-results/` | per-test folders with traces, screenshots and videos of the last run | no |
+| `playwright-report/` | the HTML report | no |
+| `.auth/` (ours) | saved sign-in state | **never** (contains tokens) |
+| `*-snapshots/` folders | visual baselines (Part 9) | yes |
+
+**Glossary for this part**: *test runner* (finds and runs tests), *spec file* (a file of tests, `*.spec.ts`), *fixture* (something a test receives, like `page`), *hook* (code before/after tests), *worker* (a process that runs tests), *project* (a named set of settings), *reporter* (writes results), *headless* (no visible window), *trace* (a recording of a test for debugging).
+
 ## Interview questions
 
 <details><summary>What is the difference between Playwright and Playwright Test?</summary>

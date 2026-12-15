@@ -1,0 +1,6 @@
+{
+  "key": "VQA-101",
+  "summary": "Shopper can search the catalogue by keyword",
+  "description": "As a shopper I want to search products by keyword so that I can find what I need quickly.\n\nAcceptance criteria:\n1. Searching for \"lamp\" shows only products whose name contains \"lamp\", including the LED Desk Lamp.\n2. A search with no matches shows an empty-results message instead of an empty grid.\n3. Search is not case-sensitive: \"LAMP\" and \"lamp\" return the same number of results.\n4. Opening a search result shows the product page with its price.\n\nNotes: search runs when the shopper presses Enter. The keyword is kept in the URL (?q=).",
+  "labels": ["search", "storefront"]
+}

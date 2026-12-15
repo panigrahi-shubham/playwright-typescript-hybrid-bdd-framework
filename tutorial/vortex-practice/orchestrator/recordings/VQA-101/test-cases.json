@@ -1,0 +1,47 @@
+{
+  "testCases": [
+    {
+      "id": "TC-1", "title": "Search for \"lamp\" shows only matching products", "covers": ["AC1"],
+      "type": "positive", "priority": "P1", "preconditions": "Shop is open (/shop). Any or no user signed in.",
+      "steps": [
+        { "action": "Type \"lamp\" in the search box and press Enter", "data": "lamp", "expected": "The URL contains ?q=lamp" },
+        { "action": "Look at the product grid", "data": "", "expected": "The LED Desk Lamp is listed, and every product name contains \"lamp\" (any case)" }
+      ],
+      "automate": true
+    },
+    {
+      "id": "TC-2", "title": "A search with no matches shows the empty-results message", "covers": ["AC2"],
+      "type": "negative", "priority": "P2", "preconditions": "Shop is open (/shop).",
+      "steps": [
+        { "action": "Search for a keyword that matches nothing", "data": "zzzzqqq", "expected": "An empty-results message is shown and no product cards are listed" }
+      ],
+      "automate": true
+    },
+    {
+      "id": "TC-3", "title": "Search is not case-sensitive (API)", "covers": ["AC3"],
+      "type": "api", "priority": "P2", "preconditions": "None.",
+      "steps": [
+        { "action": "GET /api/products?q=lamp", "data": "q=lamp", "expected": "HTTP 200 with a total" },
+        { "action": "GET /api/products?q=LAMP", "data": "q=LAMP", "expected": "HTTP 200 with the same total as for \"lamp\"" }
+      ],
+      "automate": true
+    },
+    {
+      "id": "TC-4", "title": "Opening a search result shows the product page with its price", "covers": ["AC4", "AC1"],
+      "type": "positive", "priority": "P1", "preconditions": "Shop is open (/shop).",
+      "steps": [
+        { "action": "Search for \"lamp\"", "data": "lamp", "expected": "Results are listed" },
+        { "action": "Click \"LED Desk Lamp\"", "data": "", "expected": "The product page /product/8 opens with the title LED Desk Lamp and the price $38.99" }
+      ],
+      "automate": true
+    },
+    {
+      "id": "TC-5", "title": "Search box and results are easy to use on a small phone screen", "covers": ["AC1", "AC2"],
+      "type": "positive", "priority": "P3", "preconditions": "A phone, or the browser's device mode at 375 px width.",
+      "steps": [
+        { "action": "Search for \"lamp\" and then for \"zzzzqqq\"", "data": "", "expected": "Search box, results and the empty message are readable without zooming or sideways scrolling" }
+      ],
+      "automate": false
+    }
+  ]
+}

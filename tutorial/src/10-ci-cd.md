@@ -104,6 +104,68 @@ Teams usually post a summary to chat when a scheduled run fails. In GitHub Actio
 4. Run the suite in the Playwright Docker image on your machine.
 5. Add the `github` reporter on CI so failures appear as annotations on the pull request's changed files.
 
+## 10.8 More explanation: YAML, GitHub Actions concepts and Azure DevOps
+
+**YAML in one minute.** Indentation (spaces, never tabs) creates nesting. `key: value` is a map entry; `- item` is a list item. Strings usually need no quotes, but quote anything with `:` `#` `*` or a leading `{`. `|` starts a multi-line block. A wrong indent is the most common CI error, so use an editor with YAML support.
+
+```yaml
+job:
+  steps:            # a list of maps
+    - name: Install
+      run: npm ci
+    - name: Several commands
+      run: |
+        npx playwright install --with-deps chromium
+        npx playwright test
+```
+
+**GitHub Actions vocabulary**
+
+| Term | Meaning |
+|---|---|
+| workflow | one YAML file in `.github/workflows/` |
+| trigger (`on:`) | what starts it: `push`, `pull_request`, `schedule`, `workflow_dispatch` (manual) |
+| runner (`runs-on`) | the machine: `ubuntu-latest`, `windows-latest`, or your own |
+| job | a set of steps on one runner; jobs run in parallel unless `needs:` orders them |
+| step | `uses:` an existing action (`actions/checkout@v4`) or `run:` a shell command |
+| expressions `${{ }}` | read contexts: `github.event_name`, `secrets.NAME`, `matrix.shard`, `env.X` |
+| secrets | encrypted values, masked in logs: `${{ secrets.JIRA_TOKEN }}` |
+| artifacts | files kept after the run (reports, traces) |
+| cache | reused files between runs (`node_modules` downloads via `setup-node`'s `cache`) |
+| matrix | one job definition, many variations (shards, browsers, OS) |
+| `if:` | conditions: `if: failure()`, `if: ${{ !cancelled() }}`, `if: github.event_name == 'schedule'` |
+
+**The same pipeline in Azure DevOps** (`azure-pipelines.yml`):
+
+```yaml
+trigger: [main]
+pr: [main]
+schedules:
+  - cron: '17 2 * * *'
+    displayName: Nightly
+    branches: { include: [main] }
+pool: { vmImage: ubuntu-latest }
+variables: { TEST_ENV: live, CI: 'true' }
+steps:
+  - task: NodeTool@0
+    inputs: { versionSpec: '20.x' }
+  - script: npm ci && npx playwright install --with-deps chromium
+    workingDirectory: tutorial/vortex-practice
+  - script: npx playwright test --reporter=junit,html
+    workingDirectory: tutorial/vortex-practice
+    env: { PLAYWRIGHT_JUNIT_OUTPUT_NAME: results/junit.xml }
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
+    inputs: { testResultsFormat: JUnit, testResultsFiles: tutorial/vortex-practice/results/junit.xml }
+  - publish: tutorial/vortex-practice/playwright-report
+    artifact: playwright-report
+    condition: succeededOrFailed()
+```
+
+`PublishTestResults` shows every test in the pipeline's **Tests** tab with history and flaky detection. Secrets live in a variable group or pipeline variables marked secret.
+
+**Environments and approvals.** Both GitHub (Environments) and Azure DevOps (Environments, approvals and checks) can require a passing test job, or a person's approval, before a deployment job runs. That is how "no release without a green regression" becomes a rule instead of a habit.
+
 ## Interview questions
 
 <details><summary>How do you run Playwright tests in CI?</summary>

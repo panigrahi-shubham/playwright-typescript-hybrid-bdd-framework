@@ -461,6 +461,65 @@ Automate on Vortex QA (local site):
 5. **Checkout**: read `tests/ui/checkout.spec.ts`, then write your own version that pays with the declined card and checks the error message.
 6. **UI Lab**: the `lab-controls` card has more controls than the test uses. Automate the date input (`date-input`, `fill('2026-12-25')`) and one more control. Then pick three other cards on `/lab` that no test covers yet (for example shadow DOM, the editable table, the date picker, toasts or the OTP field) and write one test for each.
 
+## 3.8 More explanation: roles, accessible names and filters
+
+**The accessibility tree.** Browsers build a second tree next to the DOM for assistive technology such as screen readers. Every element in it has a **role** (what it is) and an **accessible name** (what it is called). `getByRole` searches this tree, which is why it matches what users perceive and ignores layout `div`s.
+
+**Roles you will use most**
+
+| Role | HTML that has it automatically | Vortex example |
+|---|---|---|
+| `button` | `<button>`, `<input type="submit">` | Add to cart, Place order |
+| `link` | `<a href>` | Sign in, product names in the grid |
+| `textbox` | `<input type="text/email/password…">`, `<textarea>` | Username or email |
+| `searchbox` | `<input type="search">` | |
+| `checkbox`, `radio` | `<input type="checkbox/radio">` | I agree to the terms of sale |
+| `combobox` | `<select>`, autocomplete inputs | Country, sort |
+| `option`, `listbox` | `<option>`, the list of a select or autocomplete | |
+| `heading` | `<h1>`…`<h6>` (`level` option) | Sign in |
+| `img` | `<img alt="…">` | product photos |
+| `tab`, `tablist`, `tabpanel` | ARIA tabs | Specifications |
+| `dialog`, `alertdialog` | `<dialog>`, modals | confirmations |
+| `alert`, `status` | live messages | toasts, errors |
+| `navigation`, `main`, `banner`, `contentinfo` | `<nav>`, `<main>`, `<header>`, `<footer>` | page regions |
+| `list`, `listitem` | `<ul>`, `<li>` | |
+| `table`, `row`, `cell`, `columnheader` | `<table>` elements | the editable table on `/lab` |
+| `menu`, `menuitem` | ARIA menus | the hover and context menus on `/lab` |
+| `slider`, `progressbar`, `spinbutton` | range inputs, progress | the lab's slider and upload progress |
+
+**Where the accessible name comes from** (first one found wins): `aria-labelledby` → `aria-label` → a `<label>` element (for inputs) → the element's text content (buttons, links) → `alt` (images) → `title`/`placeholder`. If `getByRole('button', { name: 'Add to cart' })` does not find a button that clearly says "Add to cart", the name probably comes from an `aria-label` that says something else, a real accessibility defect (the axe finding in Part 9 is exactly this).
+
+To see the tree yourself: Chrome DevTools → Elements → Accessibility pane, or the Playwright inspector, or `console.log(await page.locator('main').ariaSnapshot())`.
+
+**Filtering options**
+
+```ts
+cards.filter({ hasText: 'Lamp' })                                  // text anywhere inside (substring, case-insensitive)
+cards.filter({ hasText: /^LED Desk Lamp$/ })                       // exact, via a regex
+cards.filter({ hasNotText: 'Out of stock' })
+cards.filter({ has: page.getByRole('button', { name: 'Add to cart' }) })   // contains a matching child
+cards.filter({ hasNot: page.getByTestId('sale-badge') })
+page.getByRole('button').filter({ visible: true })                // only visible matches
+page.getByRole('button', { name: 'Save' }).and(page.getByTestId('save-profile'))  // both must match
+```
+
+**Chaining** (`parent.getByRole(...)`) searches *inside* the parent. **`filter({ has })`** keeps parents that *contain* a match. Use chaining to act on a child, `has` to choose a parent.
+
+**CSS and XPath cheat sheet** (for the last-resort cases)
+
+| Need | CSS | XPath |
+|---|---|---|
+| by attribute | `[data-testid="cart-badge"]` | `//*[@data-testid="cart-badge"]` |
+| by id / class | `#total`, `.price` | `//*[@id="total"]` |
+| child / descendant | `ul > li`, `form input` | `//ul/li`, `//form//input` |
+| attribute starts with | `[id^="product-"]` | `//*[starts-with(@id,"product-")]` |
+| nth match | `li:nth-child(2)` | `(//li)[2]` |
+| by text | (use `getByText`) | `//button[normalize-space()="Save"]` |
+
+Avoid long paths such as `div > div:nth-child(3) > span`: any layout change breaks them.
+
+**When the site is translated.** Text-based locators break when the language changes. Either run tests in one fixed locale (`locale: 'en-US'` in the config), or use test IDs for elements whose text is translated, and keep role + name for structure that is stable.
+
 ## Interview questions
 
 <details><summary>What is the difference between a locator and an element handle?</summary>

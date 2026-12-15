@@ -1,0 +1,66 @@
+# Part 17: run the AI-orchestrated QA pipeline for one Jira story from the Actions tab.
+# Copy to .github/workflows/qa-pipeline.yml at the repository root. Secrets live in
+# Settings → Secrets and variables → Actions; never commit them.
+name: QA pipeline for a story
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: 'Jira story key, e.g. VQA-101'
+        required: true
+        default: VQA-101
+      mode:
+        description: 'replay (no AI, no Jira), claude (AI, local story) or live (AI + Jira + Xray)'
+        required: true
+        default: replay
+        type: choice
+        options: [replay, claude, live]
+
+defaults:
+  run:
+    working-directory: tutorial/vortex-practice
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_ENV: live
+      CI: 'true'
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AGENT_MODEL: ${{ vars.AGENT_MODEL }}
+      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+      XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+      XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tutorial/vortex-practice/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the pipeline
+        run: |
+          case "${{ inputs.mode }}" in
+            replay) npm run qa:pipeline -- "${{ inputs.story }}" --replay ;;
+            claude) npm run qa:pipeline -- "${{ inputs.story }}" ;;
+            live)   npm run qa:pipeline -- "${{ inputs.story }}" --live ;;
+          esac
+      - name: Show the summary on the run page
+        if: ${{ !cancelled() }}
+        run: cat qa-runs/*/*/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload run folder (RTM, summary, generated spec, results)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-run-${{ inputs.story }}
+          path: |
+            tutorial/vortex-practice/qa-runs/
+            tutorial/vortex-practice/tests/generated/
+          retention-days: 30

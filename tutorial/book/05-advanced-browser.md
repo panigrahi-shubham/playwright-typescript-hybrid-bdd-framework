@@ -230,6 +230,55 @@ Note the cleanup at the end: a test that creates data deletes it, so the shop do
 5. Open `/shop` with `locale: 'de-DE'` and check whether prices are formatted for Germany. Is that a bug or a decision? Write it down as a question for the product owner.
 6. Write a two-context test: `support_user` and a new shopper exchange a message in the inbox.
 
+## 5.8 More explanation: routes, storage state and context options
+
+**URL patterns in `page.route`**
+
+| Pattern | Matches |
+|---|---|
+| `'**/api/products'` | that path on any host, **without** a query string |
+| `'**/api/products?*'` | with a query string (`*` matches within one segment, `**` across segments) |
+| `'**/api/products**'` | both |
+| `/\/api\/products(\?|$)/` | a regular expression, for anything glob patterns cannot express |
+| `url => url.searchParams.get('q') === 'lamp'` | a predicate function on the parsed `URL` |
+
+**Order and fallback.** When several routes match, the **last registered runs first**. Inside a handler: `route.fulfill()` answers, `route.abort()` fails the request, `route.continue()` sends it to the network, and `route.fallback()` passes it to the next matching handler (useful when a fixture adds a general route and a test adds a specific one). Remove routes with `page.unroute(pattern)`.
+
+**Page or context?** `page.route` affects one tab. `context.route` affects every page in the context, including popups and new tabs, which is what you want for "block all analytics". Requests made by **service workers** can bypass page routes; set `serviceWorkers: 'block'` in the config if a site's service worker hides requests from you.
+
+**The storage-state file.** It is plain JSON:
+
+```json
+{
+  "cookies": [{ "name": "session", "value": "…", "domain": "localhost", "path": "/", "expires": -1, "httpOnly": true, "secure": false, "sameSite": "Lax" }],
+  "origins": [{ "origin": "http://localhost:3000", "localStorage": [{ "name": "shoplab.token", "value": "…" }] }]
+}
+```
+
+Cookies are matched by domain; `localStorage` by exact origin (scheme, host **and port**). A state saved for `http://localhost:3000` does nothing on `https://vortex-qa.vercel.app`. `sessionStorage` is not saved; set it with an init script if an app needs it.
+
+**Init scripts.** They run in every frame, before the page's own scripts, on every navigation and reload, in the order they were added (context scripts before page scripts). Keep them small and idempotent (safe to run many times).
+
+**Context options worth knowing**
+
+| Option | Use |
+|---|---|
+| `baseURL` | relative `goto` and `request` paths |
+| `storageState` | start signed in |
+| `viewport`, `deviceScaleFactor`, `isMobile`, `hasTouch` | screen and device (or `...devices['Pixel 7']`) |
+| `locale`, `timezoneId` | language and time zone (`'en-IN'`, `'Asia/Kolkata'`) |
+| `geolocation`, `permissions` | location and granted permissions (`geolocation`, `clipboard-read`, `notifications`) |
+| `colorScheme`, `reducedMotion` | dark mode, fewer animations |
+| `offline` | start without network |
+| `extraHTTPHeaders` | headers on every request (feature flags, test-traffic markers) |
+| `httpCredentials` | HTTP basic auth on staging sites |
+| `ignoreHTTPSErrors` | self-signed certificates on test environments |
+| `recordHar`, `recordVideo` | recordings |
+| `javaScriptEnabled: false` | test the no-JavaScript experience |
+| `acceptDownloads` | on by default |
+
+**`page.evaluate` rules.** The function is serialised and runs in the browser, so it cannot use test variables, imports or Node.js APIs. Pass data as the second argument (`page.evaluate(([a, b]) => a + b, [1, 2])`), and return only serialisable values (no DOM elements; use `evaluateHandle` or a locator for those).
+
 ## Interview questions
 
 <details><summary>What is the difference between a browser, a context and a page?</summary>

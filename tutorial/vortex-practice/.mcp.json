@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.vercel.app"]
+    },
+    "vortex-qa": {
+      "command": "npx",
+      "args": ["tsx", "mcp-server/server.ts"]
+    }
+  }
+}

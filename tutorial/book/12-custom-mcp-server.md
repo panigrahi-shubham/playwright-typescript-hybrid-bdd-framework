@@ -407,6 +407,35 @@ On a team, the same server becomes the QA assistant's interface: a developer ask
 4. Write a test for the server itself: use the client SDK (like `try-client.ts`) inside a Playwright test file to call `run_test` with a bad path and assert `isError`.
 5. Add a timeout to `runPlaywright` (kill the child after 5 minutes) and return a clear error.
 
+## 12.9 More explanation: one tool call from start to finish
+
+What happens when you type "run the login tests" in an AI client connected to the server:
+
+1. The client already called `tools/list` at start-up, so the model has seen `run_test` with its description and schema.
+2. The model answers with a tool call: `run_test` `{ "spec": "tests/ui/login.spec.ts" }`. Many clients ask you to approve it.
+3. The client sends `tools/call` over STDIO. The SDK validates the arguments against the Zod schema: a missing `spec` or `project: "firefox"` is rejected before your code runs.
+4. Your handler calls `safeSpec`, builds the argument array and spawns `npx playwright test tests/ui/login.spec.ts --project=chromium --reporter=json`.
+5. Playwright prints the JSON report to stdout **of the child process**. (It does not reach the MCP stdout: the server reads it from the child.)
+6. `runPlaywright` parses it, keeps counts and failures, saves `mcp-last-run.json` and returns the summary.
+7. The handler returns `{ content: [{ type: 'text', text: '{ "passed": 5, … }' }] }`; the SDK wraps it in the JSON-RPC response.
+8. The client adds the result to the conversation, and the model writes its answer ("All 5 login tests passed").
+
+**From Zod to JSON Schema.** The `inputSchema` you write:
+
+```ts
+{ spec: z.string().describe('Spec path, e.g. tests/ui/login.spec.ts'),
+  grep: z.string().max(100).optional(),
+  project: z.enum(['chromium', 'api', 'mobile']).default('chromium') }
+```
+
+is published as JSON Schema: `spec` is a required string with that description, `grep` an optional string with `maxLength: 100`, `project` an enum with a default. **The descriptions are prompts**: they are all the model knows about each field. Give examples in them.
+
+**Output that helps the model decide.** Good tool output says what happened, what it means, and what to do next: "2 failed. Failure 1: tests/ui/cart.spec.ts › add, update quantity — Expected '2', received '1' at cart.spec.ts:17. Trace: test-results/…/trace.zip. Use get_page_snapshot on /cart to inspect." A wall of raw logs makes the model guess.
+
+**Structured output.** Newer SDK versions let a tool declare an `outputSchema` and return `structuredContent` (typed JSON) next to the text, so programs, not only models, can consume the result reliably. Our agent in Part 14 gets the same effect with its `submit_verdict` tool.
+
+**Logging and audit.** Log every call (tool name, arguments, duration, outcome) to stderr or a file. When an assistant does something unexpected, that log is how you find out what it asked for.
+
 ## Interview questions
 
 <details><summary>How would you expose a test framework to an AI assistant safely?</summary>

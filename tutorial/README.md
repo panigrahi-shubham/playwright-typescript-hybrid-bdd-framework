@@ -30,6 +30,7 @@ The runnable code is in [`vortex-practice/`](vortex-practice/). Start with [`boo
 15. Multi-agent architecture
 16. Portfolio projects and the 24-week plan
 17. Interview question bank
+18. Part 17: AI-agent orchestrated QA automation (Jira → test cases → Xray → RTM → Playwright → report)
 
 ## Editing the book
 

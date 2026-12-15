@@ -78,6 +78,22 @@ A QA platform team runs a **failure triage pipeline** on every red nightly build
 4. Write unit tests for your orchestrator with `ScriptedLLM`: a budget overrun ends the run with BLOCKED; a planner returning invalid JSON is retried once and then fails clearly.
 5. Build an evaluation set of 10 requirements (5 that work, 5 that should fail as `problem_user`) and record accuracy over 3 runs.
 
+## 15.7 More explanation: code orchestrator or model orchestrator?
+
+There are two ways to coordinate agents, and the next chapter uses both.
+
+| | Code orchestrator | Model orchestrator |
+|---|---|---|
+| Who decides the next step | your TypeScript (`orchestrate()` above) | an "orchestrator agent" (a model) that calls sub-agents as tools |
+| Predictability | high: same order every run | lower: the model may skip, repeat or reorder |
+| Flexibility | you code every path | adapts to unexpected situations |
+| Best for | CI pipelines, scheduled jobs, compliance (every step logged in order) | interactive work in an AI coding tool, exploratory tasks |
+| Where it lives | `orchestrator/*.ts`, run by `npm` or CI | agent definition files (`.claude/agents/*.md`), skills and MCP config |
+
+**Agent definition files.** AI coding tools (Claude Code, GitHub Copilot in VS Code and others) let you describe a specialised agent in a Markdown file: a short header with its name, a description of **when** to use it, and which tools it may use, followed by its instructions. The main assistant (the orchestrator) reads the descriptions and hands work to the right agent, which runs with its own fresh context. **Skills** are reusable instruction folders (a `SKILL.md` plus scripts or templates) that any agent loads when a task matches. Together with MCP servers for Jira, Xray and Playwright, that is exactly the architecture in the next chapter.
+
+**Hand-off contracts.** Whichever orchestrator you choose, define what each agent receives and returns as a schema (a JSON file per step works well). Files on disk also make each step **resumable**: if Xray upload fails, you rerun from step 3 instead of regenerating test cases.
+
 ## Interview questions
 
 <details><summary>When is a multi-agent design better than a single agent?</summary>

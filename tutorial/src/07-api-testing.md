@@ -112,6 +112,44 @@ For `POST /api/seller/products`, a checklist you can reuse for any endpoint:
 4. Add the duplicate-SKU case and the "shopper cannot create products" (403) case to `seller-crud.api.spec.ts`.
 5. Create a seller product through the API, buy it through the UI as a new shopper, and check through the API that its stock went down by one.
 
+## 7.9 More explanation: HTTP, REST and authentication
+
+**Anatomy of a request and a response**
+
+```text
+POST /api/cart HTTP/1.1                        ← method, path
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOi…               ← headers
+Content-Type: application/json
+
+{"productId": 8, "qty": 1}                     ← body
+
+HTTP/1.1 201 Created                            ← status
+Content-Type: application/json; charset=utf-8
+
+{"items":[{"productId":8,"qty":1}],"subtotal":38.99}
+```
+
+**Headers you will check or send**: `Content-Type` (format of the body), `Accept` (format you want back), `Authorization` (credentials), `Cookie` / `Set-Cookie`, `Cache-Control`, `Location` (where a created resource lives, often with 201), `Retry-After` (with 429), CORS headers (`Access-Control-Allow-Origin`), and security headers (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`).
+
+**Authentication styles**
+
+| Style | How it is sent | Playwright |
+|---|---|---|
+| Bearer token (Vortex) | `Authorization: Bearer <token>` | `headers` per call or `extraHTTPHeaders` on the context |
+| Session cookie | `Cookie:` header set by the server | the request context keeps cookies; `storageState()` saves them |
+| Basic auth | `Authorization: Basic base64(user:pass)` | `httpCredentials` |
+| API key | a header such as `X-Api-Key` | `extraHTTPHeaders` |
+| OAuth 2.0 | get a token from an identity provider first, then Bearer | a fixture that fetches and caches the token |
+
+**JSON in one minute.** Objects `{ "key": value }`, arrays `[ … ]`, strings in double quotes, numbers, `true`/`false`, `null`. No comments, no trailing commas, no `undefined`, no dates (dates travel as ISO strings such as `"2026-12-15T10:30:00Z"`).
+
+**REST conventions** (useful for spotting API design bugs): resources are plural nouns (`/products/8`, not `/getProduct?id=8`); the method says the action; `201` + the created object (or a `Location` header) after POST; `204` with no body after a DELETE that returns nothing; errors use 4xx with a consistent body (`{ error, code, fields }`).
+
+**Pagination styles**: page and limit (`?page=2&limit=20`, Vortex), offset and limit, or a cursor (`?after=abc`). Tests: first page, a middle page, the last page, one past the last page, limit 0 and a very large limit, and that pages do not overlap or skip items.
+
+**Functional vs contract tests.** Functional API tests (this part) check behaviour: rules, permissions, side effects. **Contract tests** check that provider and consumer agree on request and response shapes (schemas, or consumer-driven contracts with a tool such as Pact). Our Zod schemas are a light form of contract test.
+
 ## Interview questions
 
 <details><summary>Why test APIs when you already have UI tests?</summary>

@@ -1,0 +1,24 @@
+{
+  "storyKey": "VQA-101",
+  "feature": "Catalogue keyword search",
+  "acceptanceCriteria": [
+    { "id": "AC1", "text": "Searching for \"lamp\" shows only products whose name contains \"lamp\", including the LED Desk Lamp.", "testable": true },
+    { "id": "AC2", "text": "A search with no matches shows an empty-results message instead of an empty grid.", "testable": true },
+    { "id": "AC3", "text": "Search is not case-sensitive: \"LAMP\" and \"lamp\" return the same number of results.", "testable": true },
+    { "id": "AC4", "text": "Opening a search result shows the product page with its price.", "testable": true }
+  ],
+  "risks": [
+    "Partial words (\"lam\") and plurals (\"lamps\") are not specified.",
+    "Special characters in the keyword (quotes, %, &) could break the URL or the query.",
+    "Very long keywords could slow the search or break the layout."
+  ],
+  "questions": [
+    "Should search also match descriptions and brands, or only product names?",
+    "Should leading and trailing spaces in the keyword be ignored?"
+  ],
+  "testData": [
+    "keyword \"lamp\": matches the LED Desk Lamp (product 8, $38.99)",
+    "keyword \"zzzzqqq\": matches nothing",
+    "keyword \"LAMP\": upper-case variant of \"lamp\""
+  ]
+}

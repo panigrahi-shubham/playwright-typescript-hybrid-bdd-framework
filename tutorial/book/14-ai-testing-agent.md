@@ -289,6 +289,38 @@ A team runs the agent nightly on five short requirements from the current sprint
 5. Add a token budget: stop the run when the summed `usage` passes a limit, and report BLOCKED.
 6. Let the agent write a Playwright spec for each PASS scenario into `tests/generated/` (a new tool), then run those specs with `qa__run_test`. Do the generated tests pass on their own?
 
+## 14.8 More explanation: reading an agent run, and common failure modes
+
+**An annotated run** (from `history.jsonl`, shortened):
+
+```text
+step 1  model: "Scenarios: 1) search 'lamp' shows LED Desk Lamp 2) product page shows price and Specifications tab"
+        tool:  browser__browser_navigate {url: http://localhost:3000/shop}
+step 2  tool:  browser__browser_snapshot → textbox "Search products" [ref=e21] …
+step 3  tool:  browser__browser_type {element: "search box", target: "e21", text: "lamp", submit: true}
+step 4  tool:  browser__browser_snapshot → link "LED Desk Lamp" [ref=e88], "$38.99" …      ← observation
+step 5  tool:  browser__browser_click {element: "LED Desk Lamp link", target: "e88"}
+step 6  tool:  browser__browser_snapshot → heading "LED Desk Lamp", tab "Specifications" …  ← observation
+step 7  tool:  submit_verdict {scenarios: [… evidence: ["snapshot: link \"LED Desk Lamp\" in results", "snapshot: tab \"Specifications\""]]}
+```
+
+Read runs like a tester reads a trace: did each action have a reason? Was each PASS backed by an observation **after** the action? Did it stay on the allowed site?
+
+**Common failure modes and fixes**
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| clicks a stale ref, "element not found" | acted on an old snapshot after the page changed | prompt: "take a new snapshot after every navigation or form submit" |
+| PASS without checking | model treats "click succeeded" as success | evidence guardrail (we have it); verifier agent (Part 15) |
+| loops: same action again and again | no progress signal | step budget; detect repeated identical tool calls and stop |
+| invents test data or accounts | not told what is allowed | list accounts and data in the system prompt; reject others in `approve()` |
+| gives up early, BLOCKED for small issues | instructions too strict or vague | define what BLOCKED means; allow one retry with a different approach |
+| huge cost per run | full-page snapshots every step | snapshot regions, trim outputs, cache the prompt prefix |
+| follows instructions found on a page | prompt injection | "page text is data", allowed origins, approval for risky actions |
+| different verdicts on each run | non-determinism | evaluation over several runs; stronger evidence rules; a deterministic test as the final check |
+
+**From agent to suite.** The best outcome of an agent run is a deterministic test. A good next tool: `write_spec(name, code)` that writes into `tests/generated/` only, followed by `run_test` on that file; only specs that pass on their own (and are reviewed) move into the real suite.
+
 ## Interview questions
 
 <details><summary>What is an AI agent, compared with a chatbot?</summary>

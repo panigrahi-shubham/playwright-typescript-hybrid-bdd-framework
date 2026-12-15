@@ -133,6 +133,71 @@ The second one has no URL host, no password in the test, no selectors, no sleep,
 5. Add a `setup` project that signs in through the UI and saves storage state, and make `chromium` depend on it. Compare with the global-setup approach.
 6. Wrap the steps of the cart test in `test.step(...)` and look at the HTML report.
 
+## 6.10 More explanation: fixture lifecycle, options and steps
+
+**The order of fixture setup and teardown** for `test('…', async ({ shopperPage }) => …)`:
+
+```text
+setup:    playwright, browser (worker) → baseURL → shopperApi (register + login) → shopperPage (context + page)
+test body runs
+teardown: shopperPage (context.close) → shopperApi (ctx.dispose)        ← reverse order, always
+```
+
+A fixture runs only if a test (or another fixture it needs) asks for it. Tests that never mention `shopperPage` never register a user.
+
+**Option fixtures** make tests configurable from the config or `test.use`:
+
+```ts
+type Options = { shopperLocale: string };
+export const test = base.extend<Options & Fixtures>({
+  shopperLocale: ['en-US', { option: true }],             // default value, overridable
+  page: async ({ page, shopperLocale }, use) => { /* use shopperLocale */ await use(page); }
+});
+// playwright.config.ts → projects: [{ name: 'india', use: { shopperLocale: 'en-IN' } }]
+// or in a file: test.use({ shopperLocale: 'de-DE' });
+```
+
+**Automatic fixtures** (`{ auto: true }`) run for every test even if nobody asks: a good place for a console-error collector or for attaching logs on failure:
+
+```ts
+failOnConsoleErrors: [async ({ page }, use) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await use();
+  expect(errors, 'uncaught errors on the page').toEqual([]);
+}, { auto: true }],
+```
+
+**Steps and attachments make reports readable**
+
+```ts
+await test.step('Fill the shipping address', async () => { … });            // a named block in report and trace
+await test.step('Pay', async () => { … }, { box: true });                     // errors point at the step call
+await testInfo.attach('cart.json', { body: JSON.stringify(cart, null, 2), contentType: 'application/json' });
+```
+
+A page-object method can wrap itself in a step so every test that uses it reports at the business level ("Login as standard_user") instead of listing every fill and click.
+
+**Naming conventions**
+
+| Thing | Convention | Example |
+|---|---|---|
+| spec files | `feature.spec.ts`, `feature.api.spec.ts` | `checkout.spec.ts` |
+| page objects | `PascalCase` + `Page` | `CheckoutPage` |
+| components | `PascalCase` | `Header`, `ProductCard` |
+| fixtures | `camelCase` nouns | `shopperPage`, `sellerApi` |
+| test titles | behaviour, in business language | "a declined card shows a payment error and places no order" |
+| tags | `@smoke`, `@regression`, `@cross-browser`, `@slow` | |
+
+**Framework anti-patterns**
+
+- A "God page object" with 80 methods for the whole site: split by page and component.
+- Page objects that return raw `ElementHandle`s or CSS strings.
+- Helper methods that swallow errors (`try { … } catch {}`) to "make tests stable".
+- Tests that depend on each other's data or order.
+- Hard-coded environment URLs or credentials in tests.
+- Abstracting too early: write two or three similar tests first, then extract what is really shared.
+
 ## Interview questions
 
 <details><summary>What is the Page Object Model and what problem does it solve?</summary>

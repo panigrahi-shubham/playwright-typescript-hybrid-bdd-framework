@@ -148,6 +148,38 @@ A team uses an LLM to turn Jira stories into draft test cases. The tester's job 
 3. Ask a model to explain a failing test from its error message and trace summary only. Was the explanation right?
 4. Write a prompt that turns a Playwright failure (error plus the `create_bug_report` fields) into a bug report, and compare two models or two temperatures.
 
+## 13.7 More explanation: tokens, cost and context management
+
+**Tokens and cost.** Models read and write **tokens**. Providers charge per million input tokens and per million output tokens (output costs more), and every request sends the **whole conversation** again. In an agent loop that grows each step:
+
+```text
+step 1:  system (1k) + requirement (0.2k) + tool definitions (3k)                     ≈ 4k input tokens
+step 2:  … + a page snapshot (5k)                                                       ≈ 9k
+step 3:  … + another snapshot (5k)                                                      ≈ 14k
+…         total input over 20 steps grows roughly quadratically
+```
+
+Ways to keep it down: return small tool outputs; snapshot a region (`main`) instead of the whole page; summarise or drop old tool results; cache the stable prefix (system prompt and tool definitions) where the API supports **prompt caching**; and use a smaller, cheaper model for simple steps such as classification.
+
+**A prompt template for QA tasks**
+
+```text
+ROLE        You are a senior QA engineer for the Vortex QA web shop.
+CONTEXT     <requirement>…</requirement>  <page_snapshot>…</page_snapshot>  <existing_test>…</existing_test>
+TASK        Write test cases for the requirement.
+RULES       Use only these accounts: … If something is unclear, write QUESTION: … instead of guessing.
+OUTPUT      A JSON array matching this schema: { id, title, steps[], expected, priority } — nothing else.
+EXAMPLE     [{ "id": "TC-1", "title": "…", "steps": ["…"], "expected": "…", "priority": "P1" }]
+```
+
+Tags such as `<requirement>` separate your instructions from the data, which also makes prompt injection in that data less effective.
+
+**Getting reliable structured output.** Ask for JSON **through a tool** whose input schema is the shape you want (the model must fill the schema), then validate the result with Zod anyway, and send validation errors back to the model once to fix. Never `JSON.parse` free text and hope.
+
+**Evaluation basics.** Before trusting a prompt, measure it: 20–50 inputs with known good outputs, a scoring rule (exact fields, coverage of acceptance criteria, judged by a rubric), several runs per input, and a pass rate you track whenever the prompt or model changes. This is regression testing for prompts.
+
+**Choosing a model.** Bigger models reason better and cost more; smaller ones are faster and cheaper. A common split: a capable model for planning, writing tests and judging; a small model for routing and summarising. Pin the exact model ID in configuration so results do not change silently, and re-run your evaluation set before you switch.
+
 ## Interview questions
 
 <details><summary>What is a hallucination, and how do you reduce it in a testing assistant?</summary>

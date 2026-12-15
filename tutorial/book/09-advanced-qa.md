@@ -134,6 +134,46 @@ Before a release, a team typically runs: the smoke suite on all three browsers, 
 5. Add the `junit` reporter and open the XML.
 6. Make a test fail on purpose, then find the failing step in the trace viewer and describe what the page showed.
 
+## 9.12 More explanation: the trace viewer, the test pyramid and tags
+
+**A walk through the trace viewer** (`npx playwright show-trace path/to/trace.zip`, or click "Trace" in the HTML report):
+
+| Area | What it shows | Use it to answer |
+|---|---|---|
+| Actions list (left) | every Playwright call with its duration | which step failed, which step was slow |
+| Timeline (top) | screenshots over time | what the page looked like during the test |
+| DOM snapshot (centre) | the page **before**, **during** and **after** the selected action; you can inspect it with DevTools | was the element there? was it covered? |
+| Locator picker | try locators against the snapshot | would a different locator have worked? |
+| Call / Log tabs | arguments, and the auto-wait log ("waiting for element to be visible…") | why did the action wait or time out? |
+| Errors | the failure message and stack | |
+| Console | browser console messages | JavaScript errors in the app |
+| Network | every request with status, headers and body | did the API fail? what did it return? |
+| Source | the test line for the selected action | |
+| Attachments | screenshots, files from `testInfo.attach` | |
+
+**Classify every failure** before fixing it: (1) **product bug**: the application is wrong; file it. (2) **test bug**: wrong locator, wrong expectation, race condition; fix the test. (3) **environment**: site down, data reset, expired credentials; fix the environment or make the test independent of it. (4) **flaky**: passes on retry; investigate with the trace, never just ignore.
+
+**The test pyramid**
+
+```text
+            ▲ few      UI end-to-end tests (slow, most realistic): key user journeys
+           ▲▲▲         API / integration tests: business rules, permissions, contracts
+         ▲▲▲▲▲▲ many   unit tests (developers): functions and components
+```
+
+Most bugs should be caught as low as possible. A UI test for every validation rule is slow and fragile; test the rules through the API and keep one UI test that proves errors are displayed.
+
+**A tag strategy**
+
+| Tag | Meaning | When it runs |
+|---|---|---|
+| `@smoke` | the 10–20 most important checks | every pull request and deployment |
+| `@regression` (or untagged) | everything else | nightly / before release |
+| `@cross-browser` | flows to run on Firefox and WebKit | nightly |
+| `@slow` | long tests | excluded from pull requests with `--grep-invert @slow` |
+| `@visual`, `@a11y` | special suites | on demand or nightly |
+| `@known-bug` | linked to a ticket, marked `test.fail()` | always, so you notice when it is fixed |
+
 ## Interview questions
 
 <details><summary>How does Playwright run tests in parallel?</summary>

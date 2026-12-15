@@ -122,6 +122,55 @@ Use `npx playwright test --repeat-each=20 -g "name"` to prove a fix, and the tra
 4. Make a product page test that checks title, price, SKU, brand and stock with `expect.soft`. Break two expected values on purpose and confirm the report lists both.
 5. Take one of your tests, run it with `--repeat-each=30` and `--workers=4`, and fix anything flaky.
 
+## 4.8 More explanation: how retrying works
+
+**Actionability checks per action**
+
+| Action | Attached | Visible | Stable | Enabled | Receives events | Editable |
+|---|---|---|---|---|---|---|
+| `click`, `dblclick`, `hover`, `tap`, `dragTo` | ✓ | ✓ | ✓ | ✓ (not hover) | ✓ | |
+| `check`, `uncheck`, `setChecked` | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| `fill`, `clear` | ✓ | ✓ | | ✓ | | ✓ |
+| `selectOption` | ✓ | ✓ | | ✓ | | |
+| `press`, `pressSequentially` | ✓ | | | | | |
+| `setInputFiles` | ✓ | | | | | |
+| `scrollIntoViewIfNeeded`, `screenshot` | ✓ | ✓ | ✓ | | | |
+
+`force: true` skips the checks except "attached". It hides real problems (a button covered by an overlay is a bug for users too), so use it only for a known, documented reason.
+
+**How a web-first assertion retries.** `await expect(locator).toHaveText('1 result')` runs the check, and if it fails, runs it again after short, growing intervals (about 100, 250, 500 and then 1000 ms) until it passes or `expect.timeout` (5 s) is reached. On failure it reports the last value it saw, for example `Expected: "1 result"  Received: "Searching…"`. That message usually tells you the page was not ready yet or the expected text is wrong.
+
+**How the timeouts relate**
+
+```text
+test timeout (30 s) ─────────────────────────────────────────────────────────────
+  ├─ fixture setup (counts against the test timeout)
+  ├─ await page.goto()           ← navigationTimeout, if set
+  ├─ await locator.click()       ← actionTimeout, if set; otherwise until the test timeout
+  ├─ await expect(x).toBeVisible()  ← expect.timeout (5 s)
+  └─ fixture teardown (has its own timeout window)
+```
+
+Raising the test timeout does not make a 5-second assertion wait longer, and the other way round. Give a single slow step its own timeout, as the waits example does.
+
+**Assertions inside loops.** Check a list in one assertion when you can: `await expect(cards.getByTestId('product-name')).toHaveText([/lamp/i, /lamp/i])` retries the whole list. A loop of `expect(await x.innerText())…` reads each value once and can catch the page mid-update.
+
+**Custom matchers.** When a team repeats the same check, add it to `expect`:
+
+```ts
+// then: await expect(page).toShowCartCount(2)
+expect.extend({
+  async toShowCartCount(page: Page, count: number) {
+    const badge = page.getByTestId('cart-badge');
+    try { await expect(badge).toHaveText(String(count)); return { pass: true, message: () => '' }; }
+    catch {
+      const actual = await badge.textContent();
+      return { pass: false, message: () => `cart badge is "${actual}", expected ${count}` };
+    }
+  }
+});
+```
+
 ## Interview questions
 
 <details><summary>What is a web-first assertion?</summary>

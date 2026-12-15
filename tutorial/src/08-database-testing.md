@@ -97,6 +97,42 @@ And for the declined card: `SELECT count(*) FROM orders WHERE user_id = $1` must
 4. Add a worker-scoped fixture that gives tests a database client and closes the pool at the end (instead of `afterAll`).
 5. Explain in writing why the database tests run in serial mode, and what you would change to run them in parallel (hint: a schema or a transaction per test).
 
+## 8.7 More explanation: keys, NULL and isolation
+
+**Keys and indexes**
+
+- A **primary key** (`id INTEGER PRIMARY KEY`) uniquely identifies a row.
+- A **foreign key** (`REFERENCES products(id)`) says a value must exist in another table. `ON DELETE CASCADE` deletes child rows with the parent; without it, deleting a parent that has children fails, which is often what an application relies on.
+- A **unique constraint** (`sku TEXT UNIQUE`) forbids duplicates.
+- An **index** makes lookups by that column fast. Tests rarely create indexes, but a slow query found by a test is a real performance bug.
+
+**`NULL` is not a value, it is "unknown"**
+
+```sql
+SELECT * FROM products WHERE sale_price = NULL;      -- always returns nothing!
+SELECT * FROM products WHERE sale_price IS NULL;     -- correct
+SELECT count(sale_price) FROM products;              -- counts only non-NULL values
+SELECT coalesce(sale_price, price) FROM products;    -- the first non-NULL
+```
+
+**Isolation in practice.** Two transactions running at the same time can see different things. PostgreSQL's default (Read Committed) means a query sees data committed before **that query** started. For testers this matters in two places: (1) a test that writes data in one connection and reads in another sees it only after commit; (2) race conditions, such as two checkouts buying the last item at the same moment, need a test that runs both requests in parallel (`Promise.all`) and checks that stock never goes below zero.
+
+**Integrity queries to keep in your toolbox**
+
+```sql
+-- orphans: order items whose product no longer exists
+SELECT i.* FROM order_items i LEFT JOIN products p ON p.id = i.product_id WHERE p.id IS NULL;
+-- duplicates
+SELECT sku, count(*) FROM products GROUP BY sku HAVING count(*) > 1;
+-- totals that do not add up
+SELECT o.id FROM orders o JOIN order_items i ON i.order_id = o.id
+GROUP BY o.id, o.total HAVING o.total <> sum(i.qty * i.unit_price);
+-- values outside business rules
+SELECT id FROM products WHERE price < 0 OR stock < 0;
+```
+
+**Read-only connections.** When you only need to check, connect with a read-only user, or run checks inside `BEGIN READ ONLY; … ROLLBACK;` so a typo in a `DELETE` cannot damage shared data.
+
 ## Interview questions
 
 <details><summary>When would you check the database in an automated test?</summary>
