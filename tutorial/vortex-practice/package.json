@@ -18,7 +18,8 @@
     "test:db": "playwright test --project=db",
     "db:sync": "tsx db/sync-catalog.ts",
     "book": "tsx scripts/build-book.ts",
-    "qa:pipeline": "tsx orchestrator/pipeline.ts"
+    "qa:pipeline": "tsx orchestrator/pipeline.ts",
+    "book:pdf": "tsx scripts/build-pdf.ts"
   },
   "engines": {
     "node": ">=20"
@@ -29,6 +30,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
+    "highlight.js": "^11.12.0",
     "marked": "^15.0.12",
     "pg": "^8.23.1",
     "playwright-core": "^1.56.0",

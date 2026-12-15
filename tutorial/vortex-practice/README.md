@@ -13,4 +13,5 @@ npm run mcp:try                     # Part 12, the MCP server
 npm run agent -- --fake             # Part 14, the agent with a scripted model
 npm run qa:pipeline -- VQA-101 --replay   # final part: the orchestrated QA pipeline, offline
 npm run book                        # rebuild the book from ../src
+npm run book:pdf                    # then build playwright-tutorial.pdf (needs python3 + pypdf)
 ```
