@@ -17,7 +17,7 @@ export async function runPlaywright(args: string[]): Promise<TestSummary> {
   const full = ['playwright', 'test', ...config, ...args, '--reporter=json'];
   const started = Date.now();
   const stdout = await new Promise<string>((resolve, reject) => {
-    const child = spawn('npx', full, { cwd: ROOT, env: { ...process.env, FORCE_COLOR: '0' } });
+    const child = spawn(process.execPath, [require.resolve('@playwright/test/cli'), ...full.slice(1)], { cwd: ROOT, env: { ...process.env, FORCE_COLOR: '0' } });
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', () => {});
@@ -66,7 +66,7 @@ export async function listTraces(): Promise<string[]> {
 
 /** Only spec files inside tests/ may be run: the AI cannot pass arbitrary paths or flags. */
 export function safeSpec(spec: string): string {
-  const clean = path.normalize(spec).replace(/^(\.\/)+/, '');
+  const clean = path.posix.normalize(spec.replaceAll('\\', '/')).replace(/^(\.\/)+/, '');
   if (!/^tests\/[\w/-]+\.spec\.ts$/.test(clean)) throw new Error(`"${spec}" is not a spec file under tests/`);
   return clean;
 }
