@@ -238,7 +238,7 @@ See `tests/ui/search.spec.ts` and `tests/ui/checkout.spec.ts` for the style.
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.vercel.app"]
+      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.onrender.com"]
     },
     "vortex-qa": {
       "command": "npx",

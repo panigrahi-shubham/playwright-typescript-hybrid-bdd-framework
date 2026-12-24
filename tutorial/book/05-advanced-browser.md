@@ -255,7 +255,7 @@ Note the cleanup at the end: a test that creates data deletes it, so the shop do
 }
 ```
 
-Cookies are matched by domain; `localStorage` by exact origin (scheme, host **and port**). A state saved for `http://localhost:3000` does nothing on `https://vortex-qa.vercel.app`. `sessionStorage` is not saved; set it with an init script if an app needs it.
+Cookies are matched by domain; `localStorage` by exact origin (scheme, host **and port**). A state saved for `http://localhost:3000` does nothing on `https://vortex-qa.onrender.com`. `sessionStorage` is not saved; set it with an init script if an app needs it.
 
 **Init scripts.** They run in every frame, before the page's own scripts, on every navigation and reload, in the order they were added (context scripts before page scripts). Keep them small and idempotent (safe to run many times).
 

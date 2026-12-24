@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.vercel.app"]
+      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.onrender.com"]
     },
     "vortex-qa": {
       "command": "npx",
