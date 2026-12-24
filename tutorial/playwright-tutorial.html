@@ -47,7 +47,7 @@ details[open] summary { margin-bottom:6px; }
 <li><a href="#part-17-ai-agent-orchestrated-qa-automation-jira-xray-playwright">Part 17 — AI-agent orchestrated QA automation (Jira → Xray → Playwright)</a></li></ol></nav><main><section class="chapter"><h1 id="start-here-how-to-use-this-book">Start here: how to use this book</h1>
 <p>This book teaches Playwright with TypeScript, from your first test to an MCP server and an AI testing agent. Every example runs against one site, <strong>Vortex QA</strong>, the practice shop you built. Nothing uses a made-up demo page.</p>
 <ul>
-<li>Live site: <a href="https://vortex-qa.vercel.app">https://vortex-qa.vercel.app</a></li>
+<li>Live site: <a href="https://vortex-qa.onrender.com">https://vortex-qa.onrender.com</a></li>
 <li>Site source: the <code>vortex-automation-playground</code> repository</li>
 <li>Practice code: <code>tutorial/vortex-practice/</code> next to this book. Every code listing in the book is copied from a file there, and the tests have been run against the site.</li>
 </ul>
@@ -3244,7 +3244,7 @@ test(&#39;a product created by API shows in the shop and on the seller dashboard
   &quot;origins&quot;: [{ &quot;origin&quot;: &quot;http://localhost:3000&quot;, &quot;localStorage&quot;: [{ &quot;name&quot;: &quot;shoplab.token&quot;, &quot;value&quot;: &quot;…&quot; }] }]
 }
 </code></pre>
-<p>Cookies are matched by domain; <code>localStorage</code> by exact origin (scheme, host <strong>and port</strong>). A state saved for <code>http://localhost:3000</code> does nothing on <code>https://vortex-qa.vercel.app</code>. <code>sessionStorage</code> is not saved; set it with an init script if an app needs it.</p>
+<p>Cookies are matched by domain; <code>localStorage</code> by exact origin (scheme, host <strong>and port</strong>). A state saved for <code>http://localhost:3000</code> does nothing on <code>https://vortex-qa.onrender.com</code>. <code>sessionStorage</code> is not saved; set it with an init script if an app needs it.</p>
 <p><strong>Init scripts.</strong> They run in every frame, before the page&#39;s own scripts, on every navigation and reload, in the order they were added (context scripts before page scripts). Keep them small and idempotent (safe to run many times).</p>
 <p><strong>Context options worth knowing</strong></p>
 <table>
@@ -3569,7 +3569,7 @@ export type EnvName = &#39;local&#39; | &#39;live&#39;;
 
 const ENVIRONMENTS: Record&lt;EnvName, { baseURL: string; testControls: boolean }&gt; = {
   local: { baseURL: &#39;http://localhost:3000&#39;, testControls: true },
-  live: { baseURL: &#39;https://vortex-qa.vercel.app&#39;, testControls: false }
+  live: { baseURL: &#39;https://vortex-qa.onrender.com&#39;, testControls: false }
 };
 
 const name = (process.env.TEST_ENV ?? &#39;local&#39;) as EnvName;
@@ -5175,7 +5175,7 @@ claude mcp add playwright -- npx @playwright/mcp@latest
 <td>a fresh profile each session (no saved sign-ins)</td>
 </tr>
 <tr>
-<td><code>--allowed-origins https://vortex-qa.vercel.app</code></td>
+<td><code>--allowed-origins https://vortex-qa.onrender.com</code></td>
 <td>the browser may only open these origins; useful, but the README says it is <em>not</em> a security boundary</td>
 </tr>
 <tr>
@@ -7255,7 +7255,7 @@ See `tests/ui/search.spec.ts` and `tests/ui/checkout.spec.ts` for the style.
   &quot;mcpServers&quot;: {
     &quot;playwright&quot;: {
       &quot;command&quot;: &quot;npx&quot;,
-      &quot;args&quot;: [&quot;@playwright/mcp@latest&quot;, &quot;--isolated&quot;, &quot;--allowed-origins&quot;, &quot;http://localhost:3000;https://vortex-qa.vercel.app&quot;]
+      &quot;args&quot;: [&quot;@playwright/mcp@latest&quot;, &quot;--isolated&quot;, &quot;--allowed-origins&quot;, &quot;http://localhost:3000;https://vortex-qa.onrender.com&quot;]
     },
     &quot;vortex-qa&quot;: {
       &quot;command&quot;: &quot;npx&quot;,
