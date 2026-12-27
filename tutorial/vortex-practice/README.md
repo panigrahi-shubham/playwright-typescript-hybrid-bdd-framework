@@ -15,4 +15,6 @@ npm run qa:pipeline -- VQA-101 --replay   # final part: the orchestrated QA pipe
 npm run book                        # rebuild the book from ../src
 npm run book:pdf                    # then build playwright-tutorial.pdf (needs python3 + pypdf)
 npm run video:part1                 # render the Part 1 (TypeScript) video to ../videos (needs ffmpeg)
+# voice-over: pip install kokoro-onnx soundfile, download kokoro-v1.0.onnx + voices-v1.0.bin
+# (kokoro-onnx GitHub releases, model-files-v1.0), then KOKORO_DIR=<folder> npm run video:part1
 ```

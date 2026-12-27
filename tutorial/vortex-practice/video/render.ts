@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scenes } from './part1-typescript.scenes';
 import type { Scene } from './kit';
+import { speakable } from './speech';
 
 const FPS = 30;
 const W = 1920, H = 1080;
@@ -24,10 +25,24 @@ const captionSeconds = (text: string) => Math.min(12, Math.max(4.5, text.split(/
 
 interface Timed extends Scene { start: number; dur: number; capStart: number[]; capDur: number[] }
 
-function timeline(list: Scene[]): { timed: Timed[]; total: number } {
+/** The latest moment, after its caption starts, that an element of caption k finishes animating. */
+function animationEnds(html: string, captions: number): number[] {
+  const ends = new Array(captions).fill(0);
+  for (const m of html.matchAll(/data-at="(\d+)" data-d="([\d.]+)"(?: data-len="([\d.]+)")?/g)) {
+    const k = Number(m[1]);
+    if (k < captions) ends[k] = Math.max(ends[k], Number(m[2]) + Number(m[3] ?? 0.6));
+  }
+  return ends;
+}
+
+/** voice: seconds of narration per caption id ("scene-caption"), when a voice-over is made. */
+function timeline(list: Scene[], voice?: Record<string, number>): { timed: Timed[]; total: number } {
   let t = 0;
-  const timed = list.map(s => {
-    const capDur = s.captions.map(captionSeconds);
+  const timed = list.map((s, si) => {
+    const ends = animationEnds(s.html, s.captions.length);
+    const capDur = s.captions.map((c, k) => voice
+      ? Math.max(voice[`${si}-${k}`] + 0.9, ends[k] + 1.2, 3.5)   // the voice sets the pace; animations still finish
+      : captionSeconds(c));
     capDur[capDur.length - 1] += 0.8;                       // let the last picture settle
     const capStart = capDur.map((_, i) => capDur.slice(0, i).reduce((x, y) => x + y, 0.5));
     const dur = 0.5 + capDur.reduce((x, y) => x + y, 0);
@@ -36,6 +51,17 @@ function timeline(list: Scene[]): { timed: Timed[]; total: number } {
     return out;
   });
   return { timed, total: t };
+}
+
+/** Speaks every caption with Kokoro (video/narrate.py) and returns each caption's length in seconds. */
+async function makeVoice(dir: string): Promise<Record<string, number>> {
+  const lines = scenes.flatMap((s, si) => s.captions.map((c, k) => ({ id: `${si}-${k}`, text: speakable(c) })));
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, 'lines.json');
+  await writeFile(file, JSON.stringify(lines, null, 2));
+  console.log(`Voice-over: ${lines.length} lines with Kokoro (${process.env.KOKORO_VOICE ?? 'af_heart'})…`);
+  const out = execFileSync('python3', [path.join(__dirname, 'narrate.py'), 'speak', file, dir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 24 });
+  return JSON.parse(out.trim().split('\n').pop()!);
 }
 
 const CSS = `
@@ -242,10 +268,13 @@ async function renderSegment(html: string, timed: Timed[], total: number, from: 
 }
 
 async function main(): Promise<void> {
-  const { timed, total } = timeline(scenes);
-  const html = pageHtml(timed);
-  await mkdir(OUT_DIR, { recursive: true });
   const args = process.argv.slice(2);
+  await mkdir(OUT_DIR, { recursive: true });
+  // With KOKORO_DIR set (and no --silent) every caption is spoken and the video follows the voice.
+  const voiceDir = path.join(OUT_DIR, '.voice');
+  const voice = process.env.KOKORO_DIR && !args.includes('--silent') ? await makeVoice(voiceDir) : undefined;
+  const { timed, total } = timeline(scenes, voice);
+  const html = pageHtml(timed);
   console.log(`${scenes.length} scenes, ${timed.reduce((n, s) => n + s.captions.length, 0)} captions, ${Math.floor(total / 60)} min ${Math.round(total % 60)} s`);
 
   if (args[0] === '--times') { timed.forEach((s, i) => console.log(i, s.section, s.start.toFixed(1), s.capStart.map(c => (s.start + c).toFixed(1)).join(' '))); return; }
@@ -279,9 +308,17 @@ async function main(): Promise<void> {
   await Promise.all(segs.map(s => renderSegment(html, timed, total, s.from, s.to, s.file)));
   await writeFile(path.join(tmp, 'list.txt'), segs.map(s => `file '${s.file}'`).join('\n'));
   const mp4 = path.join(OUT_DIR, `${NAME}.mp4`);
+  let audio = ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'];
+  if (voice) {
+    const plan = timed.flatMap((s, si) => s.captions.map((_, k) => ({ file: path.join(voiceDir, `${si}-${k}.wav`), start: s.start + s.capStart[k] + 0.25 })));
+    await writeFile(path.join(tmp, 'plan.json'), JSON.stringify(plan));
+    const wav = path.join(tmp, 'voice.wav');
+    execFileSync('python3', [path.join(__dirname, 'narrate.py'), 'mix', path.join(tmp, 'plan.json'), String(total), wav], { stdio: 'inherit' });
+    audio = ['-i', wav];
+  }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
-    '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000', '-shortest',
-    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart',
+    ...audio, '-map', '0:v', '-map', '1:a', '-shortest',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', voice ? '160k' : '64k', '-ar', '48000', '-movflags', '+faststart',
     '-metadata', 'title=TypeScript for testers — Part 1 of the Playwright + TypeScript practice book', mp4]);
   await writeFile(path.join(OUT_DIR, `${NAME}.srt`), srt(timed));
   await rm(tmp, { recursive: true, force: true });
