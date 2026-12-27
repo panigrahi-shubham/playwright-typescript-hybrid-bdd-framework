@@ -1,9 +1,10 @@
 // Renders a motion-graphics video from a scene file: HTML scenes, a deterministic timeline,
 // Chromium screenshots for every frame, and ffmpeg to encode H.264 MP4.
 //
-//   npx tsx video/render.ts                       full video → ../videos/part1-typescript.mp4 (+ .srt)
-//   npx tsx video/render.ts --preview 12,95,300   only PNG stills at those seconds (for checking)
-//   npx tsx video/render.ts --html                only write the HTML (open it and call render(t) in the console)
+//   npx tsx video/render.ts part2                 full video → ../videos/part2-playwright.mp4 (+ .srt)
+//   npx tsx video/render.ts part2 --preview 12,95 only PNG stills at those seconds (for checking)
+//   npx tsx video/render.ts part2 --html          only write the HTML (open it and call render(t) in the console)
+// The part defaults to part1. Each part is a file video/<name>.scenes.ts listed in PARTS.
 //
 // Needs ffmpeg on the PATH. Set PW_CHROMIUM_PATH if Chromium is installed in a non-standard place.
 import { chromium } from '@playwright/test';
@@ -11,14 +12,15 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { scenes } from './part1-typescript.scenes';
-import type { Scene } from './kit';
+import type { Scene, VideoMeta } from './kit';
 import { speakable } from './speech';
 
 const FPS = 30;
 const W = 1920, H = 1080;
 const OUT_DIR = path.resolve(__dirname, '..', '..', 'videos');
-const NAME = 'part1-typescript';
+const PARTS: Record<string, string> = { part1: './part1-typescript.scenes', part2: './part2-playwright.scenes' };
+let scenes: Scene[] = [];
+let meta: VideoMeta;
 
 /** How long a caption stays on screen: about 2.6 words a second, plus time to look at the picture. */
 const captionSeconds = (text: string) => Math.min(12, Math.max(4.5, text.split(/\s+/).length / 3 + 1.4));
@@ -146,6 +148,8 @@ code.ic { font-family: "JetBrains Mono", monospace; font-size: .92em; background
 /* no programming ligatures anywhere: show == and === as typed */
 * { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important; }
 /* intro */
+.pwlogo { width: 150px; height: 150px; border-radius: 34px; position: relative; background: linear-gradient(135deg, #2ead5f, #1f7a44); box-shadow: 0 30px 80px rgba(46,173,95,.4); }
+.pwlogo span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); text-align: center; font-size: 76px; color: #fff; padding-left: 10px; }
 .intro { position: absolute; left: 160px; top: 150px; right: 160px; }
 .tslogo { width: 150px; height: 150px; background: #3178c6; border-radius: 22px; position: relative; box-shadow: 0 30px 80px rgba(49,120,198,.45); }
 .tslogo span { position: absolute; right: 16px; bottom: 8px; font: 800 70px/1 "Inter Display", Inter, sans-serif; color: #fff; letter-spacing: -0.04em; }
@@ -228,7 +232,7 @@ function pageHtml(timed: Timed[]): string {
   const body = timed.map((s, i) => `<div class="scene" id="s${i}">${s.intro ? '' : `<div class="hdr" data-a="left" data-at="0" data-d="0"><span class="sec">${s.section}</span><h2>${s.title}</h2><span class="line"></span></div>`}
 <div class="body">${s.html}</div></div>`).join('\n');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>
-<div id="bg"></div><div id="grid"></div><div id="brand"><b>TS</b> Playwright + TypeScript · Part 1</div>
+<div id="bg"></div><div id="grid"></div><div id="brand"><b>TS</b> Playwright + TypeScript · ${meta.brand}</div>
 ${body}
 <div id="cap"><div id="capText"></div></div><div id="secLabel"></div><div id="bar"><div id="barFill"></div></div>
 <script>${ENGINE}</script></body></html>`;
@@ -268,10 +272,14 @@ async function renderSegment(html: string, timed: Timed[], total: number, from: 
 }
 
 async function main(): Promise<void> {
-  const args = process.argv.slice(2);
+  const all = process.argv.slice(2);
+  const part = all.find(x => x in PARTS) ?? 'part1';
+  const args = all.filter(x => x !== part);
+  ({ scenes, meta } = await import(PARTS[part]));
+  const NAME = meta.name;
   await mkdir(OUT_DIR, { recursive: true });
   // With KOKORO_DIR set (and no --silent) every caption is spoken and the video follows the voice.
-  const voiceDir = path.join(OUT_DIR, '.voice');
+  const voiceDir = path.join(OUT_DIR, '.voice', part);
   const voice = process.env.KOKORO_DIR && !args.includes('--silent') ? await makeVoice(voiceDir) : undefined;
   const { timed, total } = timeline(scenes, voice);
   const html = pageHtml(timed);
@@ -319,7 +327,7 @@ async function main(): Promise<void> {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
     ...audio, '-map', '0:v', '-map', '1:a', '-shortest',
     '-c:v', 'copy', ...(voice ? ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'] : []), '-c:a', 'aac', '-b:a', voice ? '160k' : '64k', '-ar', '48000', '-movflags', '+faststart',
-    '-metadata', 'title=TypeScript for testers — Part 1 of the Playwright + TypeScript practice book', mp4]);
+    '-metadata', `title=${meta.title}`, mp4]);
   await writeFile(path.join(OUT_DIR, `${NAME}.srt`), srt(timed));
   await rm(tmp, { recursive: true, force: true });
   console.log(`Wrote ${path.relative(process.cwd(), mp4)} in ${Math.round((Date.now() - t0) / 1000)} s`);

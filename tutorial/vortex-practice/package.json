@@ -20,7 +20,8 @@
     "book": "tsx scripts/build-book.ts",
     "qa:pipeline": "tsx orchestrator/pipeline.ts",
     "book:pdf": "tsx scripts/build-pdf.ts",
-    "video:part1": "tsx video/render.ts"
+    "video:part1": "tsx video/render.ts part1",
+    "video:part2": "tsx video/render.ts part2"
   },
   "engines": {
     "node": ">=20"

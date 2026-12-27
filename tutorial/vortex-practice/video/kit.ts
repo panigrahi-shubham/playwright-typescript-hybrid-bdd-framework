@@ -11,6 +11,13 @@ export interface Scene {
   intro?: boolean;           // no header (title and closing scenes)
 }
 
+/** What a scenes file says about its video. */
+export interface VideoMeta {
+  name: string;              // output file name without extension, e.g. "part2-playwright"
+  brand: string;             // shown top right after "Playwright + TypeScript ·"
+  title: string;             // MP4 title metadata
+}
+
 export type Anim = 'up' | 'fade' | 'left' | 'right' | 'pop' | 'type' | 'grow' | 'growy' | 'draw';
 
 /** Attributes for an element that appears with caption `at`, `d` seconds in. */

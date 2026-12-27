@@ -1,6 +1,11 @@
 // The scenes of the Part 1 (TypeScript for testers) video. Text follows tutorial/src/01-javascript-typescript.md.
 // Each caption is narration; elements appear with the caption number given in a(at, delay, animation).
-import { a, out, code, ic, type Scene } from './kit';
+import { a, out, code, ic, type Scene, type VideoMeta } from './kit';
+
+export const meta: VideoMeta = {
+  name: 'part1-typescript', brand: 'Part 1',
+  title: 'TypeScript for testers — Part 1 of the Playwright + TypeScript practice book'
+};
 
 const card = (at: number, d: number, inner: string, extra = '', kind: 'up' | 'pop' | 'left' | 'right' = 'up') =>
   `<div class="card ${extra}" ${a(at, d, kind)}>${inner}</div>`;
