@@ -318,7 +318,7 @@ async function main(): Promise<void> {
   }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
     ...audio, '-map', '0:v', '-map', '1:a', '-shortest',
-    '-c:v', 'copy', '-c:a', 'aac', '-b:a', voice ? '160k' : '64k', '-ar', '48000', '-movflags', '+faststart',
+    '-c:v', 'copy', ...(voice ? ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'] : []), '-c:a', 'aac', '-b:a', voice ? '160k' : '64k', '-ar', '48000', '-movflags', '+faststart',
     '-metadata', 'title=TypeScript for testers — Part 1 of the Playwright + TypeScript practice book', mp4]);
   await writeFile(path.join(OUT_DIR, `${NAME}.srt`), srt(timed));
   await rm(tmp, { recursive: true, force: true });
