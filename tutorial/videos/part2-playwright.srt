@@ -1,0 +1,507 @@
+1
+00:00:00,500 --> 00:00:11,525
+Welcome to Part 2 of the Playwright + TypeScript practice book: Playwright for beginners. In Part 1 you learned the language. Now we use it to drive a real browser.
+
+2
+00:00:11,725 --> 00:00:21,791
+By the end of this video you will know what Playwright really is, how a project is configured, how to write and run your first tests, and what happens behind the scenes.
+
+3
+00:00:21,991 --> 00:00:33,155
+Every example runs against the Vortex QA practice shop, and every file you see is in the vortex-practice folder. Keep it open and try things as we go.
+
+4
+00:00:33,855 --> 00:00:42,384
+Here is the route. We start with what Playwright is and why testers like it: auto-waiting, isolation and web-first assertions.
+
+5
+00:00:42,584 --> 00:00:52,543
+Then we install it and read the configuration line by line, write and run the first tests, learn hooks, and try codegen, the inspector and UI mode.
+
+6
+00:00:52,743 --> 00:01:02,115
+We finish with what happens when you run a test, from loading the config down to a single click, plus a practice task and interview questions.
+
+7
+00:01:02,815 --> 00:01:11,088
+First question: what exactly is Playwright? It is really two things that work together, and interviewers love to ask about the difference.
+
+8
+00:01:11,288 --> 00:01:20,415
+The first is the Playwright library, from Microsoft. It launches real browsers and drives them: open a page, click, type, read text.
+
+9
+00:01:20,615 --> 00:01:32,408
+It talks to each browser through the browser’s own debugging protocol, over one fast connection. That works for Chromium, Firefox and WebKit, the engine behind Safari.
+
+10
+00:01:32,608 --> 00:01:44,167
+The second is Playwright Test, the package @playwright/test. It is the test runner: it finds your spec files, runs them in parallel and gives every test a clean browser.
+
+11
+00:01:44,367 --> 00:01:56,512
+It also retries failed tests, keeps screenshots, videos and traces, and writes reports. For scripts you can use the library alone. For tests, you always use the runner.
+
+12
+00:01:57,212 --> 00:02:06,488
+Next, isolation: the reason Playwright tests don’t step on each other. There are three levels: the browser, the browser context and the page.
+
+13
+00:02:06,688 --> 00:02:15,815
+The browser is one running program, like Chromium. Starting it takes a second or two, so Playwright starts it once per worker and reuses it.
+
+14
+00:02:16,015 --> 00:02:27,595
+Inside it, a browser context is like a brand-new incognito profile, with its own cookies, localStorage, cache and permissions. Creating one takes only milliseconds.
+
+15
+00:02:27,795 --> 00:02:37,604
+A page is one tab inside a context. The page fixture your test receives is a fresh tab in a fresh context, made just for that test.
+
+16
+00:02:37,804 --> 00:02:48,669
+So a test that signs in, or fills a cart, leaves nothing behind for the next test. Tests can run in any order, and in parallel, without sharing state.
+
+17
+00:02:49,369 --> 00:02:58,027
+Auto-waiting is Playwright’s best-known feature. Before it clicks, it waits until the element is ready, so you almost never write a sleep.
+
+18
+00:02:58,227 --> 00:03:05,647
+It checks five things. The element is attached to the page, and it is visible: not hidden, and not zero size.
+
+19
+00:03:05,847 --> 00:03:12,819
+It is stable, meaning it has stopped moving or animating, and it is enabled: not a disabled button.
+
+20
+00:03:13,019 --> 00:03:21,932
+And it receives events: nothing else covers it. Here a cookie banner sits on top of the button, so Playwright keeps waiting until the banner is gone.
+
+21
+00:03:22,132 --> 00:03:31,173
+Then it clicks. If the checks still fail when the timeout ends, the error names the problem, for example which element intercepts pointer events.
+
+22
+00:03:31,373 --> 00:03:41,641
+Compare that with a fixed sleep of three seconds: too long when the app is fast, too short when it is slow. Auto-waiting waits exactly as long as needed.
+
+23
+00:03:42,341 --> 00:03:52,620
+The second big feature is web-first assertions. You give expect a locator, and Playwright checks it again and again until it passes or the timeout runs out.
+
+24
+00:03:52,820 --> 00:04:02,075
+Here the cart badge still shows 0 right after the click, because the app is updating. The assertion simply checks again a few milliseconds later.
+
+25
+00:04:02,275 --> 00:04:11,465
+After about one second the badge says 1. The assertion passes and the test moves on. Our config gives each assertion up to 5 seconds.
+
+26
+00:04:11,665 --> 00:04:21,923
+The second version reads the text once with textContent, then compares a plain string. If the app is slow by even a moment, it fails: a flaky test.
+
+27
+00:04:22,123 --> 00:04:32,775
+So the rule is: await expect on a locator, not expect on an awaited value. And remember the await. Without it, the check never really runs.
+
+28
+00:04:33,475 --> 00:04:40,553
+A favourite interview question: how does Playwright compare with Selenium and Cypress? Let’s go row by row.
+
+29
+00:04:40,753 --> 00:04:54,168
+Playwright speaks each browser’s debugging protocol over one connection. Selenium sends a WebDriver HTTP request for every command. Cypress runs inside the browser, next to your app.
+
+30
+00:04:54,368 --> 00:05:05,969
+Waiting: Playwright and Cypress retry for you; with Selenium you write explicit waits. Browsers: Selenium covers the most, including real Safari and old versions.
+
+31
+00:05:06,169 --> 00:05:19,797
+Playwright fully supports tabs, pop-ups and iframes, while Cypress works in one tab. Playwright runs in TypeScript, JavaScript, Python, Java and .NET. Cypress is JavaScript only.
+
+32
+00:05:19,997 --> 00:05:31,737
+And parallel runs are built into Playwright, with workers and shards. A good answer is balanced: every tool has its place, but Playwright gives the most out of the box.
+
+33
+00:05:32,437 --> 00:05:45,319
+Let’s install it. For a brand-new project, run npm init playwright@latest. It asks a few questions, like TypeScript or JavaScript and where tests live, then creates everything.
+
+34
+00:05:45,519 --> 00:05:55,008
+Browsers are downloaded separately. npx playwright install chromium fetches one browser. Add firefox and webkit when you need them.
+
+35
+00:05:55,208 --> 00:06:05,252
+On a Linux CI machine, add --with-deps. It also installs the system libraries the browsers need, which a fresh server usually lacks.
+
+36
+00:06:05,452 --> 00:06:17,043
+You get a config file, a tests folder with an example spec, and package.json. Our practice project is already set up this way, so you can start right away.
+
+37
+00:06:17,743 --> 00:06:28,853
+This is the heart of every project: playwright.config.ts. Let’s read our practice config line by line, because every setting changes how tests run.
+
+38
+00:06:29,053 --> 00:06:39,652
+testDir says where to look for spec files. timeout gives one whole test 30 seconds. The expect timeout gives each retrying assertion up to 5 seconds.
+
+39
+00:06:39,852 --> 00:06:50,451
+fullyParallel lets tests inside the same file run at the same time, not only separate files. That is faster, but it means tests must never depend on each other.
+
+40
+00:06:50,651 --> 00:07:01,292
+forbidOnly: on CI, a forgotten test.only fails the run, instead of silently running one test and skipping all the rest. A real lifesaver.
+
+41
+00:07:01,492 --> 00:07:11,323
+retries: two on CI, none locally. A test that fails and then passes on a retry is reported as flaky, so you see it and can fix it.
+
+42
+00:07:11,523 --> 00:07:21,279
+workers is the number of parallel processes: two on CI. On your own machine, Playwright picks a number based on your CPU cores.
+
+43
+00:07:21,979 --> 00:07:32,983
+Next, reporters. list prints each test in the terminal as it runs. html writes a full report into the playwright-report folder, which you open with show-report.
+
+44
+00:07:33,183 --> 00:07:44,229
+globalSetup is a function that runs once, before any test. Ours signs in standard_user through the API and saves the session, so UI tests start signed in.
+
+45
+00:07:44,429 --> 00:07:57,993
+Everything inside use is given to every test. baseURL means you write page.goto with just a path, and the same tests run locally or against the live site by changing one variable.
+
+46
+00:07:58,193 --> 00:08:10,563
+testIdAttribute tells getByTestId which attribute to read: data-testid here. Many teams use data-test or data-qa instead, and this one line adapts to them.
+
+47
+00:08:10,763 --> 00:08:21,692
+trace, screenshot and video keep evidence only when a test fails. Passing tests leave nothing behind, so runs stay fast and the disk stays clean.
+
+48
+00:08:22,392 --> 00:08:31,625
+The last part of the config is projects. A project is a named set of settings, and Playwright runs the matching tests once for every project.
+
+49
+00:08:31,825 --> 00:08:42,253
+api and db are projects that only read their own folders. Their tests call the API or the database directly, so they don’t need a page at all.
+
+50
+00:08:42,453 --> 00:08:53,137
+chromium runs every UI test with Desktop Chrome settings. firefox and webkit only pick tests tagged cross-browser, so the slow full matrix stays small.
+
+51
+00:08:53,337 --> 00:09:08,491
+mobile uses Pixel 7 emulation for files ending in -mobile.spec.ts. To run one project, add --project= and its name, like npm run test:api does.
+
+52
+00:09:09,191 --> 00:09:19,448
+Time to write tests. Every spec file starts by importing test and expect from @playwright/test. Those two names are all you need for a first test.
+
+53
+00:09:19,648 --> 00:09:29,649
+test registers a test. The first argument is its title, shown in the terminal and in the report, so write it as a sentence that describes the behaviour.
+
+54
+00:09:29,849 --> 00:09:41,365
+The second argument is an async function. The curly braces destructure fixtures: Playwright sees that you asked for page and hands you a fresh tab, made only for this test.
+
+55
+00:09:41,565 --> 00:09:51,609
+page.goto opens a URL. Because baseURL is set, a path is enough. goto waits for the page’s load event before it returns.
+
+56
+00:09:51,809 --> 00:10:02,205
+toHaveTitle is a web-first assertion, so it retries. Every Playwright call returns a promise, and that is why every line starts with await.
+
+57
+00:10:02,905 --> 00:10:13,909
+Now the real file from the practice project: tests/ui/first.spec.ts. It uses only @playwright/test, no page objects yet.
+
+58
+00:10:14,109 --> 00:10:24,367
+beforeEach runs before every test in the file. addInitScript runs a script in the page before the site’s own code. Here it marks the cookies as accepted.
+
+59
+00:10:24,567 --> 00:10:34,013
+Why? Otherwise the cookie banner appears and can cover the buttons we want to click. Removing a known obstacle up front makes every test calmer.
+
+60
+00:10:34,213 --> 00:10:42,871
+The first test has the tag @smoke in its title. Tags let you run a group of tests with --grep, without moving any files.
+
+61
+00:10:43,071 --> 00:10:54,544
+toHaveTitle uses a regular expression with i, ignore case, because the real title is Shop · VORTEX in capitals. The first version used a capital V, and it failed.
+
+62
+00:10:54,744 --> 00:11:04,585
+The last line picks the first product card. There are many cards, and without first, this assertion would hit strict mode. Let’s see what that means.
+
+63
+00:11:05,285 --> 00:11:15,671
+Strict mode is a safety rule. An action like click, or an assertion about one element, must match exactly one element. Otherwise Playwright refuses.
+
+64
+00:11:15,871 --> 00:11:26,256
+getByTestId product-card matches all twelve cards on the shop page. Which one should it click? Playwright won’t guess: it throws a strict mode violation.
+
+65
+00:11:26,456 --> 00:11:36,991
+That protects you from clicking the wrong one of several Add to cart buttons. To fix it, make the locator specific, for example filter by the text the card contains.
+
+66
+00:11:37,191 --> 00:11:47,160
+Or choose on purpose with first, last or nth, but only when any match is acceptable, like checking that at least one card is visible.
+
+67
+00:11:47,860 --> 00:11:58,331
+The rest of the file shows more building blocks. test.describe groups related tests. The group name appears in the report, and hooks can live inside a group.
+
+68
+00:11:58,531 --> 00:12:09,599
+The first header test checks that a new visitor’s cart badge shows 0. toHaveText compares the whole text of the element, and it retries like every web-first assertion.
+
+69
+00:12:09,799 --> 00:12:21,208
+The second test clicks the sign-in link. Note that click does not wait for the new page. The next line, toHaveURL, does the waiting, until the address contains /login.
+
+70
+00:12:21,408 --> 00:12:31,665
+Then getByRole finds the heading by its accessible role and name. Role locators read the page the way a user or a screen reader does, so they rarely break.
+
+71
+00:12:31,865 --> 00:12:42,304
+test.skip and test.fixme don’t run. fixme means known broken, fix later. Both still appear in the report, so nobody forgets them.
+
+72
+00:12:43,004 --> 00:12:51,768
+Let’s run it. Pass a file path to run one file. Tests run headless by default: no window, faster, and it works on servers.
+
+73
+00:12:51,968 --> 00:13:02,204
+Playwright prints each test as it finishes, with its project in brackets, then the file and the title. Four passed, and the skip and the fixme are listed as skipped.
+
+74
+00:13:02,404 --> 00:13:13,408
+Useful variations: --headed shows the browser window. --grep @smoke runs only tests tagged smoke. -g matches part of a title.
+
+75
+00:13:13,608 --> 00:13:21,967
+A file name with a colon and a line number runs one single test. --project picks one project from the config.
+
+76
+00:13:22,167 --> 00:13:32,669
+When something fails, open the HTML report with npx playwright show-report. It shows every step, the error, the screenshot and the trace.
+
+77
+00:13:33,369 --> 00:13:41,472
+Hooks run code around your tests. There are four, and the order matters. Here is one file with two tests, running in one worker.
+
+78
+00:13:41,672 --> 00:13:51,524
+beforeAll runs once, before the first test of the file or group. Use it for expensive shared setup, like creating one seller product through the API.
+
+79
+00:13:51,724 --> 00:14:03,773
+beforeEach runs before every test: open the page under test, or sign in. afterEach runs after every test, even after a failure, to attach logs or delete test data.
+
+80
+00:14:03,973 --> 00:14:12,823
+afterAll runs once at the end: delete the shared data, close connections. Hooks are perfect for small things that belong to one file.
+
+81
+00:14:13,023 --> 00:14:24,827
+For bigger setup, Playwright prefers fixtures, which you’ll meet in Part 6. A fixture does the setup, hands the test a value and cleans up afterwards, all in one place.
+
+82
+00:14:25,527 --> 00:14:35,059
+Here is a classic trap. beforeAll runs once per worker process, not once per run. With four workers, the same beforeAll can run four times.
+
+83
+00:14:35,259 --> 00:14:45,132
+Each worker is a separate Node.js process with its own memory, so a variable set in one worker’s beforeAll is invisible to the other workers.
+
+84
+00:14:45,332 --> 00:14:55,824
+For things that must happen once for the whole run, use global setup. It runs before any worker starts. Ours signs in once and saves the session to a file.
+
+85
+00:14:56,024 --> 00:15:06,484
+Every worker then reads that file, so all UI tests start signed in without typing a password. Never commit that file: it contains a token.
+
+86
+00:15:07,184 --> 00:15:18,017
+Playwright comes with three tools that make writing tests much easier. First, codegen: open the site, click around, and the code appears in a window as you go.
+
+87
+00:15:18,217 --> 00:15:30,501
+Codegen is excellent for finding locators and for a first draft. But it is a recorder, not a framework: no page objects, no real assertions, no test data. Rewrite what it gives you.
+
+88
+00:15:30,701 --> 00:15:43,348
+Second, the inspector, with --debug. It pauses before every step, so you can walk through a test and watch the browser. Pick locator shows the locator Playwright would use for any element.
+
+89
+00:15:43,548 --> 00:15:53,229
+Third, UI mode, with --ui. It is a watch mode with time travel: click any step and see the page exactly as it was at that moment.
+
+90
+00:15:53,429 --> 00:16:02,908
+In practice: codegen and pick locator to explore, UI mode while you write, and the inspector when one step behaves strangely.
+
+91
+00:16:03,608 --> 00:16:12,863
+On a real project, the first week of automation usually produces a smoke suite: five to fifteen tests that prove the main paths still work.
+
+92
+00:16:13,063 --> 00:16:22,616
+The shop loads, search finds products, a user can sign in, add a product to the cart, and finish checkout. If any of these breaks, nothing else matters.
+
+93
+00:16:22,816 --> 00:16:32,732
+The smoke suite runs on every deploy and finishes in a few minutes. In our project the @smoke tag marks it, and npm run test:smoke runs it.
+
+94
+00:16:32,932 --> 00:16:40,533
+Once the smoke suite is stable and trusted, you grow the regression suite around it, one feature at a time.
+
+95
+00:16:41,233 --> 00:16:49,912
+What actually happens when you type npx playwright test? Knowing the steps helps you understand every error message you will meet later.
+
+96
+00:16:50,112 --> 00:16:58,812
+First, the config is loaded. Projects, testDir, grep and your command-line filters decide which tests exist for this run.
+
+97
+00:16:59,012 --> 00:17:10,485
+Second, global setup runs, once. Third, workers start. Each worker is a separate Node.js process with its own browser, and test files are handed out to them.
+
+98
+00:17:10,685 --> 00:17:21,007
+Fourth, every test runs inside a worker: fixtures are created, hooks run, then the test body, and then everything is torn down, even when the test failed.
+
+99
+00:17:21,207 --> 00:17:30,419
+Fifth, if a test failed and retries allow it, it runs again in a brand-new worker, so no broken state carries over from the failed attempt.
+
+100
+00:17:30,619 --> 00:17:42,572
+Sixth: afterAll hooks, worker teardown and global teardown. Seventh, the reporters, which listen the whole time, write the terminal output and the HTML report.
+
+101
+00:17:43,272 --> 00:17:52,015
+Let’s zoom into a single test. Worker-scoped fixtures, like browser, are created once per worker and shared by all of its tests.
+
+102
+00:17:52,215 --> 00:18:03,453
+Test-scoped fixtures are created fresh for each test, in dependency order: context first, then page, then anything built on page, like a login page object.
+
+103
+00:18:03,653 --> 00:18:08,556
+Then the beforeEach hooks run, then the test body, then the afterEach hooks.
+
+104
+00:18:08,756 --> 00:18:20,688
+Teardown runs in reverse order, and it runs even if the test failed. Finally, the screenshot, video and trace are kept or deleted, depending on the use settings.
+
+105
+00:18:21,388 --> 00:18:27,507
+Now zoom in even further, into one line: await locator.click(). Five things happen.
+
+106
+00:18:27,707 --> 00:18:37,132
+One: find the elements matching the locator. More than one is a strict mode error. None means keep retrying, because the element may still appear.
+
+107
+00:18:37,332 --> 00:18:44,517
+Two: wait until it is visible, stable, enabled and receives events. Three: scroll it into view.
+
+108
+00:18:44,717 --> 00:18:56,148
+Four: move the mouse to the centre of the element, press and release. Five: return. Click does not wait for whatever the click triggers, like a navigation or an API call.
+
+109
+00:18:56,348 --> 00:19:02,211
+That is why the next line should be a web-first assertion: it does the waiting for the result.
+
+110
+00:19:02,411 --> 00:19:14,407
+If step one or two doesn’t succeed before the timeout, the error shows the locator and a log of every attempt, like an element covered by the cookie banner. Read that log first.
+
+111
+00:19:15,107 --> 00:19:27,199
+By default browsers run headless, with no window. It’s faster, and it works on CI servers that have no screen. --headed shows the window, and the behaviour is the same.
+
+112
+00:19:27,399 --> 00:19:39,512
+Playwright also creates some folders. test-results holds the traces, screenshots and videos of the last run. playwright-report holds the HTML report. Don’t commit either.
+
+113
+00:19:39,712 --> 00:19:48,156
+Our .auth folder holds the saved sign-in state. Never commit it: it contains tokens. It belongs in .gitignore.
+
+114
+00:19:48,356 --> 00:19:59,115
+Snapshot folders hold the baseline images for visual tests, which you’ll meet in Part 9. Those you do commit, because they are the expected result.
+
+115
+00:19:59,815 --> 00:20:09,581
+Your turn. Create tests/ui/my-first.spec.ts with three tests. Test one: the shop shows at least twelve product cards.
+
+116
+00:20:09,781 --> 00:20:21,873
+toHaveCount can’t say “at least”. So wait until the first card is visible, then compare count with toBeGreaterThanOrEqual. count doesn’t retry, which is why the wait comes first.
+
+117
+00:20:22,073 --> 00:20:33,760
+Test two: product 8 shows the price 38.99 inside product-detail. Test three: the cart icon opens /cart and shows the empty-cart message.
+
+118
+00:20:33,960 --> 00:20:45,977
+Add a beforeEach that opens the shop, tag test one as smoke and run only it. Then run the file headed and in UI mode, and try codegen on the login page.
+
+119
+00:20:46,677 --> 00:20:57,788
+Interview practice. What is a browser context? An isolated profile inside one browser, with its own cookies and storage, created in milliseconds, one per test.
+
+120
+00:20:57,988 --> 00:21:08,160
+What does auto-waiting check before a click? Attached, visible, stable, enabled, and receives events. For fill, it also checks that the field is editable.
+
+121
+00:21:08,360 --> 00:21:18,809
+What is strict mode? An action, or an assertion about one element, fails if the locator matches more than one element. Fix it with a more specific locator.
+
+122
+00:21:19,009 --> 00:21:30,077
+beforeAll or global setup? beforeAll runs once per worker. Global setup runs once per run, before any worker starts. So you sign in once, in global setup.
+
+123
+00:21:30,277 --> 00:21:42,956
+Why test WebKit? It is the engine behind Safari. Running it on Linux CI is the cheapest way to catch Safari-only bugs, though it isn’t identical to Safari on a Mac.
+
+124
+00:21:43,656 --> 00:21:54,639
+Let’s recap. Playwright is the library, Playwright Test is the runner. Every test gets a fresh context. Auto-waiting and web-first assertions replace sleeps.
+
+125
+00:21:54,839 --> 00:22:07,037
+The config decides timeouts, retries, workers, evidence and projects. Tests receive fixtures like page, and a locator used for an action must match exactly one element.
+
+126
+00:22:07,237 --> 00:22:15,873
+beforeAll runs per worker, global setup per run. Codegen finds locators, and UI mode and traces explain failures.
+
+127
+00:22:16,073 --> 00:22:27,387
+Now open the practice project, run first.spec.ts headed, and write your own three tests. Next up, Part 3: locators and interactions.
