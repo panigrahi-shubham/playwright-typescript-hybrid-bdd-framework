@@ -6,6 +6,7 @@ A practice book from first test to MCP servers and AI testing agents. Every exam
 |---|---|
 | One web page, works offline, with a clickable contents list and collapsible interview answers | [`playwright-tutorial.html`](playwright-tutorial.html) (download and open in a browser) |
 | Print-ready PDF: cover, contents with page numbers, bookmarks, coloured code (A4) | [`playwright-tutorial.pdf`](playwright-tutorial.pdf) |
+| Video: Part 1, TypeScript for testers (14½ min, 1080p, captions built in, plus an .srt file) | [`videos/part1-typescript.mp4`](videos/part1-typescript.mp4) |
 | One Markdown file | [`playwright-tutorial.md`](playwright-tutorial.md) |
 | One file per part | [`book/`](book/) |
 

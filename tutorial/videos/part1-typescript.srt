@@ -1,0 +1,367 @@
+1
+00:00:00,500 --> 00:00:09,367
+Welcome! This video walks through the TypeScript chapter of the Playwright + TypeScript practice book: Part 1, the second chapter of the book.
+
+2
+00:00:09,567 --> 00:00:18,100
+Every Playwright test is a TypeScript program. It uses variables, functions, objects, async/await and types, and every page object is a class.
+
+3
+00:00:18,300 --> 00:00:28,633
+You don’t need to become a software developer. You need to read and write the language fluently. Let’s build that, one idea at a time.
+
+4
+00:00:29,333 --> 00:00:36,533
+Here is the route. First, how TypeScript works. Then variables, types and operators, conditions and loops, and functions.
+
+5
+00:00:36,733 --> 00:00:45,267
+Then arrays and objects, asynchronous code, classes and generics, narrowing, type tools, errors and modules. Finally, TypeScript inside a real Playwright test.
+
+6
+00:00:45,467 --> 00:00:56,133
+Every section has a runnable file in vortex-practice/basics. Pause the video, run the file, change something and read the error. That habit teaches more than watching.
+
+7
+00:00:56,833 --> 00:01:05,700
+JavaScript is the language browsers and Node.js run. TypeScript is JavaScript plus types: labels that say what kind of value a variable holds.
+
+8
+00:01:05,900 --> 00:01:13,767
+TypeScript itself never runs. First, your editor and the tsc compiler check the types and show errors while you type.
+
+9
+00:01:13,967 --> 00:01:20,833
+Then the types are simply removed, by tsx or by Playwright, leaving plain JavaScript. Node.js runs that.
+
+10
+00:01:21,033 --> 00:01:30,900
+Consequence one: type errors do NOT stop a test run. Playwright strips types without checking them. So run npx tsc --noEmit, and run it in CI.
+
+11
+00:01:31,100 --> 00:01:40,967
+Consequence two: types don’t exist at run time. To check data coming from an API you need a real check: a type guard or a schema.
+
+12
+00:01:41,167 --> 00:01:51,167
+The everyday win is autocompletion. Type page. in VS Code and it lists every method with its parameters. That knowledge comes from the types.
+
+13
+00:01:51,867 --> 00:01:58,733
+tsconfig.json controls how strict TypeScript is. The most important line is strict: true. Always keep it on.
+
+14
+00:01:58,933 --> 00:02:08,133
+strict makes you handle undefined and gives every value a known type. noEmit means check only: Playwright and tsx run the .ts files directly.
+
+15
+00:02:08,333 --> 00:02:16,667
+target picks which JavaScript features you may use. esModuleInterop and resolveJsonModule let you import older packages and JSON files.
+
+16
+00:02:17,367 --> 00:02:26,900
+Compiler errors look scary, but they always have the same parts. First come the file, the line and the column: exactly where the problem is.
+
+17
+00:02:27,100 --> 00:02:34,300
+Next comes the error code. When you’re stuck, search for it. TS2345 is one of the most common.
+
+18
+00:02:34,500 --> 00:02:41,700
+Then what was given, a string, and what was expected, a number. The squiggle points at the value.
+
+19
+00:02:41,900 --> 00:02:51,233
+The fix: openById(8), the number, not the string '8'. Read every error this way and most of them explain their own fix.
+
+20
+00:02:51,933 --> 00:02:59,467
+A variable is a named box for a value. Tests keep URLs, usernames, prices and expected messages in variables.
+
+21
+00:02:59,667 --> 00:03:08,533
+Use const by default: the box can’t be given a new value. Use let only when the value must change. Never use var.
+
+22
+00:03:08,733 --> 00:03:15,267
+You can write a type after a colon, but TypeScript usually infers it from the value.
+
+23
+00:03:15,467 --> 00:03:23,333
+qty was inferred as a number, so assigning the string 'two' is an error, caught before the test ever runs.
+
+24
+00:03:23,533 --> 00:03:30,867
+Rule of thumb: annotate function parameters, return values and public properties. Let TypeScript infer local variables.
+
+25
+00:03:31,567 --> 00:03:41,100
+These are the types you’ll use. string for text, number for all numbers (there is no separate integer type), and boolean for true or false.
+
+26
+00:03:41,300 --> 00:03:49,500
+null means deliberately empty, like a salePrice of null from an API. undefined means not set, like a missing optional field.
+
+27
+00:03:49,700 --> 00:03:58,233
+An array holds a list. A tuple has a fixed length and a type per position. An object type lists its properties.
+
+28
+00:03:58,433 --> 00:04:06,300
+A literal union allows only exact values, like 'GET' or 'POST'. It’s perfect for roles, order statuses and HTTP methods.
+
+29
+00:04:06,500 --> 00:04:16,167
+Avoid any: it switches checking off. Prefer unknown, which forces you to check a value before using it, for example data from JSON.parse.
+
+30
+00:04:16,867 --> 00:04:25,067
+Always compare with triple equals. Double equals converts types, so the string '1' equals the number 1. That’s a hidden bug.
+
+31
+00:04:25,267 --> 00:04:33,800
+Use ?? for defaults. || replaces every falsy value, so a quantity of 0 becomes 1. ?? only replaces null and undefined.
+
+32
+00:04:34,000 --> 00:04:41,867
+Optional chaining ?. stops and gives undefined instead of crashing when something is missing. Template strings put values into text.
+
+33
+00:04:42,067 --> 00:04:53,067
+In an if, these six values are falsy. Everything else is truthy, even '0', 'false' and an empty array. To check a list, test list.length > 0.
+
+34
+00:04:53,767 --> 00:05:02,967
+With if / else if / else, the first true condition wins, so test the most specific condition first. switch compares with triple equals.
+
+35
+00:05:03,167 --> 00:05:11,700
+for...of walks through the values of an array. It’s the loop you’ll use most. Add .entries() when you also need the index.
+
+36
+00:05:11,900 --> 00:05:19,433
+In tests, loops create data-driven tests, one test per row of data, and check every item on a page.
+
+37
+00:05:19,633 --> 00:05:28,300
+But never write a while loop that keeps checking the page. Playwright’s web-first assertions already wait and retry for you.
+
+38
+00:05:29,000 --> 00:05:39,200
+A function is a reusable piece of code with inputs, called parameters, and an output, the return value. Page-object methods, fixtures and test bodies are all functions.
+
+39
+00:05:39,400 --> 00:05:49,267
+Here is a function signature taken apart: a required parameter, a default used when the caller leaves it out, an optional one, and the return type.
+
+40
+00:05:49,467 --> 00:05:59,333
+A rest parameter collects any number of arguments into an array. A function type describes the shape of a function, like an interface describes an object.
+
+41
+00:05:59,533 --> 00:06:09,733
+Functions are values: they can be stored, passed and returned. That’s how a Playwright test works. You pass a function, and Playwright calls it later with fixtures.
+
+42
+00:06:09,933 --> 00:06:19,267
+A closure remembers the variables of the function that created it. Each call to nextTestId keeps counting. Fixtures rely on exactly this.
+
+43
+00:06:19,967 --> 00:06:28,167
+Most test data is an array of objects: products, cart lines, users, test cases. These three come from the Vortex catalogue.
+
+44
+00:06:28,367 --> 00:06:37,233
+filter keeps the items that pass a test, here the products in stock. map turns every item into something else, here its price.
+
+45
+00:06:37,433 --> 00:06:46,967
+find returns the first match or undefined. reduce combines everything into one value, such as a cart total. None of these change the original array.
+
+46
+00:06:47,167 --> 00:06:57,700
+Watch out for sort. By default it compares text, so 10 comes before 9. Pass a compare function. And sort changes the array itself, so sort a copy.
+
+47
+00:06:57,900 --> 00:07:08,233
+Copy, don’t mutate: spread makes a changed copy and leaves shared data alone. And triple equals on objects compares identity, so use toEqual for content.
+
+48
+00:07:08,933 --> 00:07:20,467
+Opening a page, clicking, calling an API: all of these take time. JavaScript doesn’t stop and wait. A slow operation returns a Promise, an object that will hold the result later.
+
+49
+00:07:20,667 --> 00:07:27,533
+A promise starts pending. Then it is either fulfilled with a value, or rejected with an error.
+
+50
+00:07:27,733 --> 00:07:37,267
+await pauses the current async function until the promise settles, then gives you the value or throws the error. Async functions always return a promise.
+
+51
+00:07:37,467 --> 00:07:50,067
+Almost every Playwright call returns a promise, so almost every test line starts with await. The most common beginner bug is a missing await: the test moves on before the click happens.
+
+52
+00:07:50,767 --> 00:07:58,300
+await inside a for...of loop runs one call after another. Three calls of 100 milliseconds take about 300 milliseconds.
+
+53
+00:07:58,500 --> 00:08:09,033
+Promise.all with map starts them all together and waits for all of them: about 100 milliseconds. Use it for independent setup, like creating three products through the API.
+
+54
+00:08:09,233 --> 00:08:20,100
+Promise.all fails as soon as one promise fails. Promise.allSettled waits for all and reports each outcome. Use it for cleanup, where one failed delete must not stop the others.
+
+55
+00:08:20,300 --> 00:08:28,633
+And beware of forEach with an async callback: it doesn’t wait. Use for...of with await, or Promise.all with map.
+
+56
+00:08:29,333 --> 00:08:37,533
+An interface describes the shape of an object. The question mark makes salePrice optional, so its type is number or undefined.
+
+57
+00:08:37,733 --> 00:08:46,267
+A type alias can name a union. Role can only be one of these strings, so passing 'buyer' is a compile error.
+
+58
+00:08:46,467 --> 00:08:55,333
+TypeScript uses structural typing: it compares shapes, not names. Any object with the right properties is a Product, even a plain object literal.
+
+59
+00:08:55,533 --> 00:09:04,533
+Interface or type? Both describe objects. A common convention: interface for object shapes, type for everything else, like unions and tuples.
+
+60
+00:09:05,233 --> 00:09:14,100
+A class groups data and behaviour. Every page object is a class. extends inherits from a base class, and super calls its constructor.
+
+61
+00:09:14,300 --> 00:09:24,500
+Access modifiers: public is visible everywhere, protected only in the class and its subclasses, private only in the class. readonly can be set once, in the constructor.
+
+62
+00:09:24,700 --> 00:09:32,567
+An abstract class can’t be created with new. BasePage is abstract, so every page must say which URL it opens.
+
+63
+00:09:32,767 --> 00:09:43,433
+A generic is a type parameter. first of T works for any array and keeps the type: an array of strings gives a string or undefined.
+
+64
+00:09:44,133 --> 00:09:55,000
+A value with a union type must be narrowed before you use the parts of one member. After if (typeof x === 'string'), TypeScript knows x is a string.
+
+65
+00:09:55,200 --> 00:10:04,733
+A discriminated union gives every member a kind property with a different value. A switch on kind narrows to exactly one member in each case.
+
+66
+00:10:04,933 --> 00:10:13,800
+The never check in default is the safety net. If someone adds a fourth kind and forgets a case, this line stops compiling.
+
+67
+00:10:14,000 --> 00:10:24,000
+For data from outside, use a type guard: a function returning value is Product. It checks at run time, and TypeScript trusts the result.
+
+68
+00:10:24,700 --> 00:10:34,233
+You rarely write every type by hand. TypeScript can derive new types from existing ones, so when Product changes, everything built from it changes too.
+
+69
+00:10:34,433 --> 00:10:43,633
+Omit removes properties: the body you POST has no id, because the server creates it. Partial makes everything optional: the body of a PATCH.
+
+70
+00:10:43,833 --> 00:10:52,700
+Pick keeps a few properties, Readonly protects shared test data, Record types an object of keys and values, and keyof lists property names.
+
+71
+00:10:52,900 --> 00:11:03,567
+as const keeps exact values and makes them readonly. satisfies checks a value against a type without widening it, so a typo like TEST_CARDS.decline won’t compile.
+
+72
+00:11:04,267 --> 00:11:14,467
+try runs code that may fail, catch handles the error, and finally always runs: the place to clean up. In strict TypeScript the caught error is unknown.
+
+73
+00:11:14,667 --> 00:11:26,467
+A custom error class adds fields like status and code. Handle the errors you expect, and re-throw the rest. A catch that swallows everything gives you a test that passes when it should fail.
+
+74
+00:11:26,667 --> 00:11:39,267
+Your toolbox: a Set finds duplicates, regex groups pull an order number apart, and dates need an explicit time zone, or the test passes in India and fails on a US CI server.
+
+75
+00:11:39,967 --> 00:11:46,500
+Every file with an import or export is a module. Its variables are private unless exported.
+
+76
+00:11:46,700 --> 00:11:57,233
+Named exports keep the same name everywhere, and editors can auto-import them. A default export lets the importer choose the name. The type keyword imports only a type.
+
+77
+00:11:57,433 --> 00:12:09,767
+Paths starting with dot are your own files. Bare names are packages from node_modules, and node: marks Node.js built-ins. This project is CommonJS, so top-level await goes inside a main function.
+
+78
+00:12:10,467 --> 00:12:21,333
+You will see the same few errors again and again. TS2322 and TS2345: a wrong value or argument type. TS2339: a typo, or a union that isn’t narrowed yet.
+
+79
+00:12:21,533 --> 00:12:30,400
+TS18048, possibly undefined: find, optional properties and Map.get can all return undefined. Check it, use optional chaining, or give a default with ??.
+
+80
+00:12:30,600 --> 00:12:40,600
+TS2451 means two script files share a scope: add export {}. TS1378 is top-level await in CommonJS: wrap it in an async main function.
+
+81
+00:12:41,300 --> 00:12:48,167
+Everything comes together in a real test. It starts with named imports, plus a type import: Page.
+
+82
+00:12:48,367 --> 00:12:58,567
+Card is a type with a literal union. The data uses as const and satisfies, so every card is checked against Card and keeps its exact values.
+
+83
+00:12:58,767 --> 00:13:07,633
+pay is a typed helper. It takes a Page and a Card and returns a Promise of void, so callers must await it.
+
+84
+00:13:07,833 --> 00:13:16,700
+A for...of loop makes one test per card: a data-driven test. The test body is an arrow function that destructures the page fixture.
+
+85
+00:13:16,900 --> 00:13:27,567
+Every Playwright call is awaited. The ternary narrows on the literal label to pick the locator, and a web-first assertion waits for it to be visible.
+
+86
+00:13:28,267 --> 00:13:40,067
+Your assignment: a program that stores test cases, runs them and prints PASS or FAIL. That is what Playwright Test does for you, so building a tiny one shows what a test runner is.
+
+87
+00:13:40,267 --> 00:13:51,133
+Run it with npx tsx. TC-04 fails on purpose, and the last line says 3 passed, 1 failed. The site must be running, because the cases call its API.
+
+88
+00:13:51,333 --> 00:14:01,000
+Then extend it: add new cases, a timeout, a discriminated union for results, tags with a command-line filter, and parallel runs with Promise.allSettled.
+
+89
+00:14:01,700 --> 00:14:10,567
+Let’s recap. Types are checked by tsc, not by the test run. Prefer const, triple equals and ??. Type parameters and return values.
+
+90
+00:14:10,767 --> 00:14:18,300
+Arrays of objects with filter, map, find and reduce. Await every Playwright call, and use Promise.all for independent work.
+
+91
+00:14:18,500 --> 00:14:24,700
+Classes for page objects, unions with narrowing, derived types instead of copies. Never swallow errors.
+
+92
+00:14:24,900 --> 00:14:33,233
+Now open vortex-practice, run npm run basics, and break something on purpose. Next up, Part 2: Playwright for beginners.
