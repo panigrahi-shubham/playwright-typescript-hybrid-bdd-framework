@@ -1,6 +1,6 @@
 # Playwright + TypeScript tutorial on Vortex QA
 
-A practice book from first test to MCP servers and AI testing agents. Every example runs against the Vortex QA shop (live at https://vortex-qa.vercel.app, source in `vortex-automation-playground`).
+A practice book from first test to MCP servers and AI testing agents. Every example runs against the Vortex QA shop (live at https://vortex-qa.onrender.com, source in `vortex-automation-playground`).
 
 | Read it as | File |
 |---|---|

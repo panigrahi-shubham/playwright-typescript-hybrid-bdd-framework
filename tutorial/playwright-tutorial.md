@@ -2,7 +2,7 @@
 
 This book teaches Playwright with TypeScript, from your first test to an MCP server and an AI testing agent. Every example runs against one site, **Vortex QA**, the practice shop you built. Nothing uses a made-up demo page.
 
-- Live site: <https://vortex-qa.vercel.app>
+- Live site: <https://vortex-qa.onrender.com>
 - Site source: the `vortex-automation-playground` repository
 - Practice code: `tutorial/vortex-practice/` next to this book. Every code listing in the book is copied from a file there, and the tests have been run against the site.
 
@@ -2660,7 +2660,7 @@ Note the cleanup at the end: a test that creates data deletes it, so the shop do
 }
 ```
 
-Cookies are matched by domain; `localStorage` by exact origin (scheme, host **and port**). A state saved for `http://localhost:3000` does nothing on `https://vortex-qa.vercel.app`. `sessionStorage` is not saved; set it with an init script if an app needs it.
+Cookies are matched by domain; `localStorage` by exact origin (scheme, host **and port**). A state saved for `http://localhost:3000` does nothing on `https://vortex-qa.onrender.com`. `sessionStorage` is not saved; set it with an init script if an app needs it.
 
 **Init scripts.** They run in every frame, before the page's own scripts, on every navigation and reload, in the order they were added (context scripts before page scripts). Keep them small and idempotent (safe to run many times).
 
@@ -2970,7 +2970,7 @@ export type EnvName = 'local' | 'live';
 
 const ENVIRONMENTS: Record<EnvName, { baseURL: string; testControls: boolean }> = {
   local: { baseURL: 'http://localhost:3000', testControls: true },
-  live: { baseURL: 'https://vortex-qa.vercel.app', testControls: false }
+  live: { baseURL: 'https://vortex-qa.onrender.com', testControls: false }
 };
 
 const name = (process.env.TEST_ENV ?? 'local') as EnvName;
@@ -4509,7 +4509,7 @@ claude mcp add playwright -- npx @playwright/mcp@latest
 |---|---|
 | `--headless` | no visible window |
 | `--isolated` | a fresh profile each session (no saved sign-ins) |
-| `--allowed-origins https://vortex-qa.vercel.app` | the browser may only open these origins; useful, but the README says it is *not* a security boundary |
+| `--allowed-origins https://vortex-qa.onrender.com` | the browser may only open these origins; useful, but the README says it is *not* a security boundary |
 | `--browser firefox` / `--device "iPhone 15"` | another browser (chrome, firefox, webkit, msedge) or a device |
 | `--storage-state .auth/standard-user.json` | start signed in |
 | `--caps vision,pdf,devtools` | extra capabilities, such as coordinate-based clicks |
@@ -6335,7 +6335,7 @@ See `tests/ui/search.spec.ts` and `tests/ui/checkout.spec.ts` for the style.
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.vercel.app"]
+      "args": ["@playwright/mcp@latest", "--isolated", "--allowed-origins", "http://localhost:3000;https://vortex-qa.onrender.com"]
     },
     "vortex-qa": {
       "command": "npx",

@@ -2,7 +2,7 @@
 
 This book teaches Playwright with TypeScript, from your first test to an MCP server and an AI testing agent. Every example runs against one site, **Vortex QA**, the practice shop you built. Nothing uses a made-up demo page.
 
-- Live site: <https://vortex-qa.vercel.app>
+- Live site: <https://vortex-qa.onrender.com>
 - Site source: the `vortex-automation-playground` repository
 - Practice code: `tutorial/vortex-practice/` next to this book. Every code listing in the book is copied from a file there, and the tests have been run against the site.
 

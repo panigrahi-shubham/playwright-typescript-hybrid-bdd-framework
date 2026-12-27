@@ -227,7 +227,7 @@ export type EnvName = 'local' | 'live';
 
 const ENVIRONMENTS: Record<EnvName, { baseURL: string; testControls: boolean }> = {
   local: { baseURL: 'http://localhost:3000', testControls: true },
-  live: { baseURL: 'https://vortex-qa.vercel.app', testControls: false }
+  live: { baseURL: 'https://vortex-qa.onrender.com', testControls: false }
 };
 
 const name = (process.env.TEST_ENV ?? 'local') as EnvName;

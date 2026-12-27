@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 export async function runSpec(specPath: string, outDir: string): Promise<ExecutionResult> {
   const started = Date.now();
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('npx', ['playwright', 'test', '-c', 'orchestrator/playwright.pipeline.config.ts', specPath, '--project=chromium'],
+    const child = spawn(process.execPath, [require.resolve('@playwright/test/cli'), 'test', '-c', 'orchestrator/playwright.pipeline.config.ts', specPath, '--project=chromium'],
       { cwd: ROOT, env: { ...process.env, PIPELINE_OUT: path.resolve(outDir), FORCE_COLOR: '0' }, stdio: ['ignore', 'ignore', 'inherit'] });
     child.on('error', reject);
     child.on('close', () => resolve());      // a non-zero exit only means some tests failed

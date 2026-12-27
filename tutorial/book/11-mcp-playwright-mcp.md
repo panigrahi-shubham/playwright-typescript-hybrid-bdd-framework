@@ -59,7 +59,7 @@ claude mcp add playwright -- npx @playwright/mcp@latest
 |---|---|
 | `--headless` | no visible window |
 | `--isolated` | a fresh profile each session (no saved sign-ins) |
-| `--allowed-origins https://vortex-qa.vercel.app` | the browser may only open these origins; useful, but the README says it is *not* a security boundary |
+| `--allowed-origins https://vortex-qa.onrender.com` | the browser may only open these origins; useful, but the README says it is *not* a security boundary |
 | `--browser firefox` / `--device "iPhone 15"` | another browser (chrome, firefox, webkit, msedge) or a device |
 | `--storage-state .auth/standard-user.json` | start signed in |
 | `--caps vision,pdf,devtools` | extra capabilities, such as coordinate-based clicks |

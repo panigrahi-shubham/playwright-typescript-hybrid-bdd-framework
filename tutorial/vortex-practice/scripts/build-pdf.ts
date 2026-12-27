@@ -123,7 +123,7 @@ h1 span { color: #6fb4f0; }
 &nbsp;&nbsp;<span class="k">await</span> homePage.<span class="f">searchFor</span>(<span class="s">'lamp'</span>);<br>
 &nbsp;&nbsp;<span class="k">await</span> <span class="f">expect</span>(homePage.<span class="f">card</span>(<span class="s">'LED Desk Lamp'</span>)).<span class="f">toBeVisible</span>();<br>});</div>
 <div class="z foot"><div><b>${chapters} chapters · ${sections} sections</b>Runnable code in tutorial/vortex-practice · interview questions with answers in every part</div>
-<div style="text-align:right">Practice site<br><b style="margin:1mm 0 0">vortex-qa.vercel.app</b></div></div>
+<div style="text-align:right">Practice site<br><b style="margin:1mm 0 0">vortex-qa.onrender.com</b></div></div>
 </div></body></html>`;
 
 const footer = `<div style="width:100%; font: 7.5pt Inter, sans-serif; color:#8a9199; padding: 0 16mm; display:flex; justify-content:space-between;">
